@@ -1,0 +1,41 @@
+@model List<PosAccounting.Domain.Entities.Purchase>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Purchases";
+    dynamic? sum = ViewBag.Summary;
+    var canManage = await PermissionService.HasAsync(User, Permissions.PurchasesManage);
+}
+<div class="row g-3 mb-3">
+    <div class="col-md"><div class="card stat"><div class="label">Received purchases</div><div class="value">@(sum?.Count ?? 0)</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Purchase value</div><div class="value">@(((decimal)(sum?.Total ?? 0m)).Money())</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Unpaid to suppliers</div><div class="value text-danger">@(((decimal)(sum?.Owing ?? 0m)).Money())</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Open orders</div><div class="value">@ViewBag.Open</div></div></div>
+</div>
+<form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-auto"><input type="date" name="from" value="@(((DateOnly)ViewBag.From).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@(((DateOnly)ViewBag.To).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-md-3"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Number, supplier or supplier invoice" /></div>
+    <div class="col-auto"><select name="status" class="form-select" asp-items="Html.GetEnumSelectList<PurchaseStatus>()"><option value="">Any status</option></select></div>
+    <div class="col-auto"><select name="payment" class="form-select" asp-items="Html.GetEnumSelectList<PaymentStatus>()"><option value="">Any payment</option></select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+    @if (canManage) { <div class="col-auto ms-auto"><a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New purchase</a></div> }
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Number</th><th>Date</th><th>Supplier</th><th>Supplier invoice</th><th>Status</th><th>Payment</th><th class="num">Total</th><th class="num">Owing</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-secondary py-4">No purchases in this period.</td></tr> }
+        @foreach (var p in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@p.Id">@p.PurchaseNumber</a></td><td>@p.OrderDate.ToString("dd MMM yyyy")</td>
+                <td>@p.Supplier?.Name</td><td>@p.SupplierInvoiceNumber</td>
+                <td><span class="badge @(p.Status switch { PurchaseStatus.Received => "bg-success", PurchaseStatus.Ordered => "bg-info text-dark", _ => "bg-secondary" })">@p.Status</span></td>
+                <td>@(p.Status == PurchaseStatus.Received ? p.PaymentStatus.ToString() : "-")</td>
+                <td class="num">@p.GrandTotal.ToString("N2")</td><td class="num">@(p.Status == PurchaseStatus.Received ? p.BalanceDue.Amount() : "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<partial name="_Pager" />

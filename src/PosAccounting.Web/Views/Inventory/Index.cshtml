@@ -1,0 +1,50 @@
+@model List<PosAccounting.Web.Controllers.InventoryController.StockRow>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Inventory";
+    var canManage = await PermissionService.HasAsync(User, Permissions.InventoryManage);
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card stat"><div class="label">Stock value (average cost)</div><div class="value">@Model.Sum(r => r.Value).Money()</div></div></div>
+    <div class="col-md-4"><div class="card stat"><div class="label">Retail value</div><div class="value">@Model.Sum(r => r.Quantity * r.SellingPrice).Money()</div></div></div>
+    <div class="col-md-4"><div class="card stat"><div class="label">Products at or below minimum</div><div class="value text-danger">@Model.Count(r => r.Quantity <= r.MinimumStockLevel)</div></div></div>
+</div>
+<form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-md-3"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Search product" /></div>
+    <div class="col-md-3"><select name="warehouseId" class="form-select" asp-items="(List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Warehouses"><option value="">All warehouses</option></select></div>
+    <div class="col-auto form-check ms-2"><input class="form-check-input" type="checkbox" name="lowStock" value="true" id="ls" @(ViewBag.LowStock ? "checked" : "") /><label class="form-check-label" for="ls">Low stock only</label></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+    <div class="col-auto ms-auto d-flex gap-2">
+        <a asp-action="Movements" class="btn btn-outline-secondary"><i class="bi bi-list-columns me-1"></i>Movements</a>
+        <a asp-action="Adjustments" class="btn btn-outline-secondary"><i class="bi bi-sliders me-1"></i>Adjustments</a>
+        @if (canManage)
+        {
+            <div class="dropdown">
+                <button class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-plus-lg me-1"></i>Stock change</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" asp-action="NewAdjustment" asp-route-type="@StockMovementType.AdjustmentIn">Stock in (adjustment)</a></li>
+                    <li><a class="dropdown-item" asp-action="NewAdjustment" asp-route-type="@StockMovementType.AdjustmentOut">Stock out (adjustment)</a></li>
+                    <li><a class="dropdown-item" asp-action="NewAdjustment" asp-route-type="@StockMovementType.Damaged">Damaged goods</a></li>
+                    <li><a class="dropdown-item" asp-action="NewAdjustment" asp-route-type="@StockMovementType.TransferOut">Transfer between warehouses</a></li>
+                    <li><a class="dropdown-item" asp-action="NewAdjustment" asp-route-type="@StockMovementType.OpeningStock">Opening stock</a></li>
+                </ul>
+            </div>
+        }
+    </div>
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+        <thead><tr><th>Product</th><th>SKU</th><th>Category</th><th class="num">On hand</th><th class="num">Minimum</th><th class="num">Avg cost</th><th class="num">Value</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr class="@(r.Quantity <= r.MinimumStockLevel ? "table-danger" : "")">
+                <td><a asp-controller="Products" asp-action="Details" asp-route-id="@r.ProductId">@r.Name</a></td><td><code>@r.Sku</code></td><td>@r.Category</td>
+                <td class="num">@r.Quantity.ToString("0.###") <span class="small text-secondary">@r.Unit</span></td><td class="num">@r.MinimumStockLevel.ToString("0.###")</td>
+                <td class="num">@r.AverageCost.ToString("N2")</td><td class="num">@r.Value.ToString("N2")</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td colspan="6">Total</td><td class="num">@Model.Sum(r => r.Value).ToString("N2")</td></tr></tfoot>
+    </table>
+</div></div>

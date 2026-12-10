@@ -1,0 +1,53 @@
+@model PosAccounting.Domain.Entities.Supplier
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = Model.Name;
+    decimal balance = ViewBag.Balance;
+    var purchases = (List<PosAccounting.Domain.Entities.Purchase>)ViewBag.Purchases;
+    var payments = (List<PosAccounting.Domain.Entities.Payment>)ViewBag.Payments;
+    var canManage = await PermissionService.HasAsync(User, Permissions.SuppliersManage);
+    var canPay = await PermissionService.HasAsync(User, Permissions.PurchasesManage);
+}
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-link px-0"><i class="bi bi-arrow-left"></i> Suppliers</a>
+    @if (canManage) { <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Edit</a> }
+    @if (canPay)
+    {
+        <a asp-controller="Purchases" asp-action="Create" asp-route-supplierId="@Model.Id" class="btn btn-outline-primary @(canManage ? "" : "ms-auto")"><i class="bi bi-cart-plus me-1"></i>New purchase</a>
+        @if (balance > 0) { <a asp-action="Pay" asp-route-id="@Model.Id" class="btn btn-primary"><i class="bi bi-cash me-1"></i>Pay supplier</a> }
+    }
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card stat mb-3"><div class="label">Balance we owe</div><div class="value @(balance > 0 ? "text-danger" : "")">@balance.Money()</div>
+            <div class="sub">Payment terms @(Model.PaymentTermsDays == 0 ? "on receipt" : Model.PaymentTermsDays + " days")</div></div>
+        <div class="card"><div class="card-body small">
+            <div><code>@Model.Code</code> @if (!Model.IsActive) { <span class="badge bg-secondary">Inactive</span> }</div>
+            @if (Model.ContactPerson is not null) { <div><i class="bi bi-person me-1"></i>@Model.ContactPerson</div> }
+            @if (Model.Phone is not null) { <div><i class="bi bi-telephone me-1"></i>@Model.Phone</div> }
+            @if (Model.Email is not null) { <div><i class="bi bi-envelope me-1"></i>@Model.Email</div> }
+            @if (Model.Address is not null) { <div><i class="bi bi-geo-alt me-1"></i>@Model.Address @Model.City</div> }
+            @if (Model.TaxNumber is not null) { <div>Tax no. @Model.TaxNumber</div> }
+        </div></div>
+    </div>
+    <div class="col-lg-8">
+        <ul class="nav nav-tabs">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#st">Statement</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pu">Purchases (@purchases.Count)</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#pa">Payments (@payments.Count)</button></li>
+        </ul>
+        <div class="card border-top-0 rounded-top-0"><div class="tab-content">
+            <div class="tab-pane show active table-responsive" id="st"><partial name="_Statement" model="(IReadOnlyList<PosAccounting.Application.Operations.PartyLedgerLine>)ViewBag.Statement" /></div>
+            <div class="tab-pane table-responsive" id="pu">
+                <table class="table table-sm mb-0"><thead><tr><th>Number</th><th>Date</th><th>Status</th><th class="num">Total</th><th class="num">Owing</th></tr></thead><tbody>
+                @foreach (var p in purchases) { <tr><td><a asp-controller="Purchases" asp-action="Details" asp-route-id="@p.Id">@p.PurchaseNumber</a></td><td>@p.OrderDate.ToString("dd MMM yyyy")</td><td>@p.Status</td><td class="num">@p.GrandTotal.ToString("N2")</td><td class="num">@(p.Status == PurchaseStatus.Received ? p.BalanceDue.Amount() : "-")</td></tr> }
+                </tbody></table>
+            </div>
+            <div class="tab-pane table-responsive" id="pa">
+                <table class="table table-sm mb-0"><thead><tr><th>Number</th><th>Date</th><th>Method</th><th>Account</th><th>Reference</th><th class="num">Amount</th></tr></thead><tbody>
+                @foreach (var p in payments) { <tr><td>@p.PaymentNumber</td><td>@p.PaymentDate.ToString("dd MMM yyyy")</td><td>@p.Method</td><td>@p.Account?.Name</td><td>@p.Reference</td><td class="num">@p.Amount.ToString("N2")</td></tr> }
+                </tbody></table>
+            </div>
+        </div></div>
+    </div>
+</div>

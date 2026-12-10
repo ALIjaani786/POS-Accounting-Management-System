@@ -7,7 +7,7 @@ A point of sale and double-entry accounting system for retail, built with **ASP.
 | Milestone | Scope | State |
 |---|---|---|
 | 1. Foundation | Layered solution, full SQL Server schema, Identity login, 5 roles with editable permissions, chart of accounts, journal posting engine, dashboard, settings, fiscal years, audit log | ✅ Done |
-| 2. Operations | Products, categories, inventory (weighted average cost), customers, suppliers, POS, sales returns, purchases | Planned |
+| 2. Operations | Products, categories, brands, units, warehouses, inventory (weighted average cost, adjustments, transfers, damages), customers, suppliers, POS, sales returns, purchases, payments | ✅ Done |
 | 3. Accounting | Manual journals UI, general ledger, trial balance, P&L, balance sheet, cash flow, expenses, payroll | Planned |
 | 4. Reports | Charts, 15 reports with PDF/Excel/CSV export, deployment guide | Planned |
 
@@ -23,7 +23,7 @@ You need:
 2. Check the connection string in `src/PosAccounting.Web/appsettings.json`. The default works with a local SQL Server Express instance using Windows authentication:
 
    ```json
-   "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=PosAccountingDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true"
+   "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=PosAccountingDb;Trusted_Connection=True;TrustServerCertificate=True"
    ```
 
    For the full SQL Server edition use `Server=localhost`. For SQL authentication use `User Id=...;Password=...` instead of `Trusted_Connection=True`.
@@ -57,6 +57,18 @@ PosAccounting.sln
 ```
 
 The layers only depend inwards: Web → Infrastructure → Application → Domain. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how posting, permissions and auditing work.
+
+## Using the point of sale
+
+Open **Point of Sale** from the sidebar.
+
+* Scan a barcode or type a name or SKU in the search box, then press **Enter**. You can also tap products in the grid.
+* Change quantities and line discounts in the cart, and enter an invoice discount under the totals.
+* Press **F9** (or Pay) to take payment. You can split one sale across cash, card and bank transfer. Change is worked out for cash.
+* To sell on credit, pick a registered customer first. The unpaid part goes to their account, up to their credit limit. A credit limit of 0 means cash only.
+* After the sale, print an 80 mm thermal receipt or an A4 tax invoice.
+
+Keyboard: **F2** jumps to search, **F9** opens payment, **Enter** completes the sale and starts the next one.
 
 ## Default roles
 

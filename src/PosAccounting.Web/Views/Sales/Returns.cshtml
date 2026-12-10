@@ -1,0 +1,22 @@
+@model List<PosAccounting.Domain.Entities.SalesReturn>
+@{ ViewData["Title"] = "Sales returns"; }
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><a asp-action="Index" class="btn btn-link px-0"><i class="bi bi-arrow-left"></i> Sales</a></div>
+    <div class="col-auto"><input type="date" name="from" value="@(((DateOnly)ViewBag.From).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@(((DateOnly)ViewBag.To).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover mb-0">
+        <thead><tr><th>Return</th><th>Date</th><th>Invoice</th><th>Customer</th><th>Reason</th><th class="num">Value</th><th class="num">Refunded</th><th class="num">Credited</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-secondary py-4">No returns in this period.</td></tr> }
+        @foreach (var r in Model)
+        {
+            <tr><td>@r.ReturnNumber</td><td>@r.ReturnDate.ToString("dd MMM yyyy")</td><td><a asp-action="Details" asp-route-id="@r.SaleId">@r.Sale?.InvoiceNumber</a></td>
+                <td>@(r.Customer?.Name ?? "Walk-in")</td><td>@r.Reason</td><td class="num">@r.TotalAmount.ToString("N2")</td><td class="num">@r.RefundAmount.Amount()</td><td class="num">@r.CreditedAmount.Amount()</td></tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<partial name="_Pager" />

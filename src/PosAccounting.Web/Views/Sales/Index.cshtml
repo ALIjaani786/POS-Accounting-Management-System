@@ -1,0 +1,42 @@
+@model List<PosAccounting.Domain.Entities.Sale>
+@{
+    ViewData["Title"] = "Sales";
+    dynamic? sum = ViewBag.Summary;
+}
+<div class="row g-3 mb-3">
+    <div class="col-md"><div class="card stat"><div class="label">Invoices</div><div class="value">@(sum?.Count ?? 0)</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Sales total</div><div class="value">@(((decimal)(sum?.Total ?? 0m)).Money())</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Tax collected</div><div class="value">@(((decimal)(sum?.Tax ?? 0m)).Money())</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Gross margin</div><div class="value">@(((decimal)((sum?.Total ?? 0m) - (sum?.Tax ?? 0m) - (sum?.Cost ?? 0m))).Money())</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Unpaid</div><div class="value text-danger">@(((decimal)(sum?.Owing ?? 0m)).Money())</div></div></div>
+</div>
+<form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-auto"><input type="date" name="from" value="@(((DateOnly)ViewBag.From).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@(((DateOnly)ViewBag.To).ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-md-3"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Invoice, customer or cashier" /></div>
+    <div class="col-auto"><select name="status" class="form-select" asp-items="Html.GetEnumSelectList<SaleStatus>()"><option value="">Any status</option></select></div>
+    <div class="col-auto"><select name="payment" class="form-select" asp-items="Html.GetEnumSelectList<PaymentStatus>()"><option value="">Any payment</option></select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+    <div class="col-auto ms-auto d-flex gap-2"><a asp-action="Returns" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Returns</a>
+        <a asp-controller="Pos" asp-action="Index" class="btn btn-primary"><i class="bi bi-upc-scan me-1"></i>New sale</a></div>
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Cashier</th><th>Status</th><th>Payment</th><th class="num">Total</th><th class="num">Owing</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-secondary py-4">No sales in this period.</td></tr> }
+        @foreach (var s in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@s.Id">@s.InvoiceNumber</a></td>
+                <td class="text-nowrap">@s.SaleDate.ToString("dd MMM yyyy HH:mm")</td>
+                <td>@(s.Customer?.Name ?? "Walk-in")</td><td>@s.CashierName</td>
+                <td><span class="badge bg-light text-dark border">@s.Status</span></td>
+                <td><span class="badge @(s.PaymentStatus == PaymentStatus.Paid ? "bg-success" : "bg-warning text-dark")">@s.PaymentStatus</span></td>
+                <td class="num">@s.GrandTotal.ToString("N2")</td><td class="num">@s.BalanceDue.Amount()</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<partial name="_Pager" />

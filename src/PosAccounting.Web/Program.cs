@@ -12,12 +12,15 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddMemoryCache();
+// fetch() calls send the anti-forgery token in this header.
+builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
 
 // Authorisation: every page needs a signed-in user unless marked [AllowAnonymous];
 // individual modules add [HasPermission(...)] on top.
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<LookupService>();
 
 builder.Services.ConfigureApplicationCookie(o =>
 {

@@ -328,6 +328,7 @@ internal static class ModelConfiguration
             e.Property(x => x.ReceivedQuantity).HasPrecision(18, Qty);
             e.Property(x => x.ReturnedQuantity).HasPrecision(18, Qty);
             e.Property(x => x.UnitCost).HasPrecision(18, Cost);
+            e.Property(x => x.LandedUnitCost).HasPrecision(18, Cost);
             e.Property(x => x.TaxRate).HasPrecision(5, 2);
             e.HasOne(x => x.Purchase).WithMany(x => x.Items).HasForeignKey(x => x.PurchaseId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId);

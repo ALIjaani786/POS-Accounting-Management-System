@@ -19,6 +19,8 @@ public class Sale : BaseEntity
     public decimal GrandTotal { get; set; }
     public decimal PaidAmount { get; set; }
     public decimal ChangeGiven { get; set; }
+    /// <summary>Value of returns credited against this invoice's unpaid balance (not refunded in cash).</summary>
+    public decimal ReturnCreditAmount { get; set; }
     /// <summary>Cost of goods sold at the time of sale (weighted average cost snapshot).</summary>
     public decimal CostOfGoodsSold { get; set; }
     public SaleStatus Status { get; set; }
@@ -31,7 +33,7 @@ public class Sale : BaseEntity
     public ICollection<SaleItem> Items { get; set; } = new List<SaleItem>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 
-    public decimal BalanceDue => GrandTotal - PaidAmount;
+    public decimal BalanceDue => GrandTotal - PaidAmount - ReturnCreditAmount;
 }
 
 public class SaleItem
@@ -67,7 +69,10 @@ public class SalesReturn : BaseEntity
     public decimal TaxAmount { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal CostOfGoodsReturned { get; set; }
+    /// <summary>Paid out in cash or to the bank.</summary>
     public decimal RefundAmount { get; set; }
+    /// <summary>Credited against the invoice's unpaid balance.</summary>
+    public decimal CreditedAmount { get; set; }
     public int? RefundAccountId { get; set; }
     public Account? RefundAccount { get; set; }
     public int? JournalEntryId { get; set; }
@@ -108,6 +113,8 @@ public class Purchase : BaseEntity
     public decimal ShippingCost { get; set; }
     public decimal GrandTotal { get; set; }
     public decimal PaidAmount { get; set; }
+    /// <summary>Value of returns credited against this purchase's unpaid balance.</summary>
+    public decimal ReturnCreditAmount { get; set; }
     public PurchaseStatus Status { get; set; } = PurchaseStatus.Draft;
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Unpaid;
     public DateOnly? DueDate { get; set; }
@@ -117,7 +124,7 @@ public class Purchase : BaseEntity
     public ICollection<PurchaseItem> Items { get; set; } = new List<PurchaseItem>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
 
-    public decimal BalanceDue => GrandTotal - PaidAmount;
+    public decimal BalanceDue => GrandTotal - PaidAmount - ReturnCreditAmount;
 }
 
 public class PurchaseItem
@@ -133,6 +140,8 @@ public class PurchaseItem
     public decimal TaxRate { get; set; }
     public decimal TaxAmount { get; set; }
     public decimal LineTotal { get; set; }
+    /// <summary>Unit cost after invoice discount and shipping are spread over the lines. This is what enters inventory.</summary>
+    public decimal LandedUnitCost { get; set; }
     public decimal ReceivedQuantity { get; set; }
     public decimal ReturnedQuantity { get; set; }
 }
@@ -150,6 +159,7 @@ public class PurchaseReturn : BaseEntity
     public decimal TaxAmount { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal RefundReceived { get; set; }
+    public decimal CreditedAmount { get; set; }
     public int? RefundAccountId { get; set; }
     public Account? RefundAccount { get; set; }
     public int? JournalEntryId { get; set; }

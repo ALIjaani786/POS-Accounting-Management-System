@@ -1,0 +1,54 @@
+@model PosAccounting.Domain.Entities.Sale
+@{
+    Layout = null;
+    var s = (PosAccounting.Domain.Entities.BusinessSettings)ViewBag.Settings;
+    var payments = (List<PosAccounting.Domain.Entities.Payment>)ViewBag.Payments;
+}
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" /><title>@Model.InvoiceNumber</title>
+<style>
+    @@page { size: 80mm auto; margin: 3mm; }
+    body { font-family: "Courier New", monospace; font-size: 12px; width: 74mm; margin: 0 auto; color: #000; }
+    .c { text-align: center; } .r { text-align: right; } .b { font-weight: bold; }
+    hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; } td { vertical-align: top; padding: 1px 0; }
+    .big { font-size: 15px; }
+    @@media screen { body { margin-top: 12px; } .noprint { text-align: center; margin: 12px; } }
+    @@media print { .noprint { display: none; } }
+</style></head>
+<body onload="window.print()">
+    <div class="c b big">@s.BusinessName</div>
+    @if (s.Address is not null) { <div class="c">@s.Address</div> }
+    @if (s.Phone is not null) { <div class="c">Tel: @s.Phone</div> }
+    @if (s.TaxNumber is not null) { <div class="c">NTN/STRN: @s.TaxNumber</div> }
+    @if (s.ReceiptHeader is not null) { <div class="c">@s.ReceiptHeader</div> }
+    <hr />
+    <table>
+        <tr><td>Invoice</td><td class="r">@Model.InvoiceNumber</td></tr>
+        <tr><td>Date</td><td class="r">@Model.SaleDate.ToString("dd/MM/yyyy HH:mm")</td></tr>
+        <tr><td>Cashier</td><td class="r">@Model.CashierName</td></tr>
+        @if (Model.Customer is { IsWalkIn: false }) { <tr><td>Customer</td><td class="r">@Model.Customer.Name</td></tr> }
+    </table>
+    <hr />
+    <table>
+        @foreach (var i in Model.Items)
+        {
+            <tr><td colspan="2">@i.ProductName</td></tr>
+            <tr><td>&nbsp; @i.Quantity.ToString("0.###") x @i.UnitPrice.ToString("N2")@(i.DiscountAmount > 0 ? $" -{i.DiscountAmount:N2}" : "")</td><td class="r">@((i.Quantity * i.UnitPrice - i.DiscountAmount).ToString("N2"))</td></tr>
+        }
+    </table>
+    <hr />
+    <table>
+        <tr><td>Subtotal</td><td class="r">@((Model.SubTotal - Model.ItemDiscountTotal).ToString("N2"))</td></tr>
+        @if (Model.InvoiceDiscount > 0) { <tr><td>Discount</td><td class="r">-@Model.InvoiceDiscount.ToString("N2")</td></tr> }
+        <tr><td>Sales tax @(s.PricesIncludeTax ? "(incl.)" : "")</td><td class="r">@Model.TaxAmount.ToString("N2")</td></tr>
+        <tr class="b big"><td>TOTAL @s.CurrencySymbol</td><td class="r">@Model.GrandTotal.ToString("N2")</td></tr>
+        @foreach (var p in payments) { <tr><td>@p.Method</td><td class="r">@(p.Method == PaymentMethod.Cash ? (p.Amount + Model.ChangeGiven).ToString("N2") : p.Amount.ToString("N2"))</td></tr> }
+        @if (Model.ChangeGiven > 0) { <tr class="b"><td>Change</td><td class="r">@Model.ChangeGiven.ToString("N2")</td></tr> }
+        @if (Model.GrandTotal - Model.PaidAmount > 0) { <tr class="b"><td>On account</td><td class="r">@((Model.GrandTotal - Model.PaidAmount).ToString("N2"))</td></tr> }
+    </table>
+    <hr />
+    <div class="c">@Model.Items.Sum(i => i.Quantity).ToString("0.###") items</div>
+    @if (s.ReceiptFooter is not null) { <div class="c" style="margin-top:6px">@s.ReceiptFooter</div> }
+    <div class="noprint"><button onclick="window.print()">Print</button> <button onclick="window.close()">Close</button></div>
+</body></html>

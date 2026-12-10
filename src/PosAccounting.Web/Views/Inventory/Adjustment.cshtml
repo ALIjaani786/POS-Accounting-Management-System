@@ -1,0 +1,18 @@
+@model PosAccounting.Domain.Entities.StockAdjustment
+@{ ViewData["Title"] = $"{Model.AdjustmentNumber}"; }
+<div class="d-flex mb-3"><a asp-action="Adjustments" class="btn btn-link px-0"><i class="bi bi-arrow-left"></i> Adjustments</a>
+    <button class="btn btn-outline-secondary ms-auto" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button></div>
+<div class="card"><div class="card-body">
+    <div class="row mb-3">
+        <div class="col-md-3"><div class="text-secondary small">Type</div>@PosAccounting.Infrastructure.Services.StockAdjustmentService.Describe(Model.Type)</div>
+        <div class="col-md-3"><div class="text-secondary small">Date</div>@Model.AdjustmentDate.ToString("dd MMM yyyy")</div>
+        <div class="col-md-3"><div class="text-secondary small">Warehouse</div>@Model.Warehouse?.Name @(Model.ToWarehouse is null ? "" : "→ " + Model.ToWarehouse.Name)</div>
+        <div class="col-md-3"><div class="text-secondary small">Journal entry</div><code>@(Model.JournalEntry?.EntryNumber ?? "None (transfer)")</code></div>
+        <div class="col-12 mt-2"><div class="text-secondary small">Reason</div>@Model.Reason</div>
+    </div>
+    <table class="table table-sm mb-0">
+        <thead><tr><th>Product</th><th class="num">Quantity</th><th class="num">Unit cost</th><th class="num">Value</th></tr></thead>
+        <tbody>@foreach (var i in Model.Items) { <tr><td>@i.Product?.Name</td><td class="num">@i.Quantity.ToString("0.###")</td><td class="num">@i.UnitCost.ToString("N2")</td><td class="num">@i.TotalCost.ToString("N2")</td></tr> }</tbody>
+        <tfoot><tr class="fw-semibold"><td colspan="3">Total</td><td class="num">@Model.TotalValue.ToString("N2")</td></tr></tfoot>
+    </table>
+</div></div>

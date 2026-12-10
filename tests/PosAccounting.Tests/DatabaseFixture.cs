@@ -12,7 +12,7 @@ namespace PosAccounting.Tests;
 /// Creates a throw-away SQL Server database, applies the real migrations (including the ledger
 /// triggers) and runs the seeder. Set POS_TEST_SQL to point at your server, without a database name.
 /// </summary>
-public sealed class DatabaseFixture : IAsyncLifetime
+public class DatabaseFixture : IAsyncLifetime
 {
     public const string DefaultServer = @"Server=localhost\SQLEXPRESS;Trusted_Connection=True;TrustServerCertificate=True";
     public string ConnectionString { get; }
@@ -23,8 +23,7 @@ public sealed class DatabaseFixture : IAsyncLifetime
     {
         var b = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable("POS_TEST_SQL") ?? DefaultServer)
         {
-            InitialCatalog = _dbName,
-            MultipleActiveResultSets = true
+            InitialCatalog = _dbName
         };
         ConnectionString = b.ConnectionString;
     }
@@ -69,3 +68,12 @@ public sealed class DatabaseFixture : IAsyncLifetime
 
 [CollectionDefinition("db")]
 public class DatabaseCollection : ICollectionFixture<DatabaseFixture> { }
+
+/// <summary>
+/// A separate database for the operations tests, so their ledger-wide reconciliation checks only
+/// see entries created through the real sales, purchase and stock services.
+/// </summary>
+public class OperationsDatabaseFixture : DatabaseFixture { }
+
+[CollectionDefinition("ops")]
+public class OperationsCollection : ICollectionFixture<OperationsDatabaseFixture> { }

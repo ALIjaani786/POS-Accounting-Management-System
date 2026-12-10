@@ -1,0 +1,53 @@
+@model List<ProductListItem>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Products";
+    var canManage = await PermissionService.HasAsync(User, Permissions.ProductsManage);
+}
+<form method="get" class="row g-2 mb-3 align-items-center">
+    <div class="col-md-4"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Search name, SKU or scan barcode" autofocus /></div>
+    <div class="col-md-2">
+        <select name="categoryId" class="form-select" asp-items="(List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Categories">
+            <option value="">All categories</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="status" class="form-select" asp-items="Html.GetEnumSelectList<ProductStatus>()">
+            <option value="">Any status</option>
+        </select>
+    </div>
+    <div class="col-auto form-check ms-2">
+        <input class="form-check-input" type="checkbox" name="lowStock" value="true" id="ls" @(ViewBag.LowStock ? "checked" : "") />
+        <label class="form-check-label" for="ls">Low stock only</label>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary"><i class="bi bi-search"></i> Filter</button></div>
+    @if (canManage)
+    {
+        <div class="col-auto ms-auto"><a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New product</a></div>
+    }
+</form>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th></th><th>Product</th><th>SKU / Barcode</th><th>Category</th><th class="num">Price</th><th class="num">Avg cost</th><th class="num">In stock</th><th>Status</th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-secondary py-4">No products found.</td></tr> }
+            @foreach (var p in Model)
+            {
+                var low = p.Quantity <= p.MinimumStockLevel;
+                <tr>
+                    <td style="width:48px">@if (p.ImagePath is not null) { <img src="@p.ImagePath" class="rounded" style="width:40px;height:40px;object-fit:cover" alt="" /> } else { <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:40px;height:40px"><i class="bi bi-box text-secondary"></i></div> }</td>
+                    <td><a asp-action="Details" asp-route-id="@p.Id">@p.Name</a>@if (p.Brand is not null) { <div class="small text-secondary">@p.Brand</div> }</td>
+                    <td><code>@p.Sku</code><div class="small text-secondary">@p.Barcode</div></td>
+                    <td>@p.Category</td>
+                    <td class="num">@p.SellingPrice.ToString("N2")</td>
+                    <td class="num text-secondary">@p.AverageCost.ToString("N2")</td>
+                    <td class="num"><span class="@(low ? "text-danger fw-semibold" : "")">@p.Quantity.ToString("0.###")</span> <span class="small text-secondary">@p.Unit</span></td>
+                    <td><span class="badge @(p.Status == ProductStatus.Active ? "bg-success" : "bg-secondary")">@p.Status</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<partial name="_Pager" />

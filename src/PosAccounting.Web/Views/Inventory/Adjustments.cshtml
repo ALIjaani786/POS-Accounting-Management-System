@@ -1,0 +1,23 @@
+@model List<PosAccounting.Domain.Entities.StockAdjustment>
+@{ ViewData["Title"] = "Stock adjustments"; }
+<div class="d-flex mb-3"><a asp-action="Index" class="btn btn-link px-0"><i class="bi bi-arrow-left"></i> Inventory</a></div>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Number</th><th>Date</th><th>Type</th><th>Warehouse</th><th>Reason</th><th class="num">Value</th><th>Journal</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-secondary py-4">No adjustments yet.</td></tr> }
+        @foreach (var a in Model)
+        {
+            <tr>
+                <td><a asp-action="Adjustment" asp-route-id="@a.Id">@a.AdjustmentNumber</a></td>
+                <td>@a.AdjustmentDate.ToString("dd MMM yyyy")</td>
+                <td>@PosAccounting.Infrastructure.Services.StockAdjustmentService.Describe(a.Type)</td>
+                <td>@a.Warehouse?.Name @if (a.ToWarehouse is not null) { <span>→ @a.ToWarehouse.Name</span> }</td>
+                <td>@a.Reason</td><td class="num">@a.TotalValue.ToString("N2")</td>
+                <td><code>@a.JournalEntry?.EntryNumber</code></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<partial name="_Pager" />
