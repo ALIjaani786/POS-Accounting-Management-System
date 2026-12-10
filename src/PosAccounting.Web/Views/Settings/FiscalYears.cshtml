@@ -1,0 +1,23 @@
+@model List<PosAccounting.Domain.Entities.FiscalYear>
+@{ ViewData["Title"] = "Fiscal Years"; }
+<div class="d-flex mb-3">
+    <p class="text-secondary mb-0">Entries can only be posted into open periods. Close a period once its books are final.</p>
+    <form asp-action="OpenNextFiscalYear" method="post" class="ms-auto"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Open next fiscal year</button></form>
+</div>
+@foreach (var fy in Model)
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex">@fy.Name <span class="text-secondary ms-2 fw-normal">@fy.StartDate.ToString("dd MMM yyyy") to @fy.EndDate.ToString("dd MMM yyyy")</span>
+            @if (fy.IsClosed) { <span class="badge bg-secondary ms-auto">Closed</span> }</div>
+        <div class="card-body d-flex flex-wrap gap-2">
+            @foreach (var p in fy.Periods.OrderBy(p => p.StartDate))
+            {
+                <form asp-action="TogglePeriod" asp-route-id="@p.Id" method="post" data-confirm="@(p.IsClosed ? "Reopen" : "Close") @p.Name?">
+                    <button class="btn btn-sm @(p.IsClosed ? "btn-secondary" : "btn-outline-success")" title="Click to @(p.IsClosed ? "reopen" : "close")">
+                        <i class="bi bi-@(p.IsClosed ? "lock" : "unlock") me-1"></i>@p.Name
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}

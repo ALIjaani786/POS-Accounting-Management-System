@@ -1,0 +1,67 @@
+# Architecture
+
+## Layers
+
+| Project | Responsibility |
+|---|---|
+| `PosAccounting.Domain` | Plain C# entities (`Account`, `JournalEntry`, `Sale`, `Product` ...) and enums. `BusinessRuleException` for rule violations that are safe to show to users. |
+| `PosAccounting.Application` | Contracts the UI depends on: `IJournalPostingService`, `IDashboardService`, `IDocumentNumberService`, `ICurrentUserService`; the permission catalogue (`Permissions`), the built-in roles (`AppRoles`) and the system account keys (`SystemAccounts`). |
+| `PosAccounting.Infrastructure` | `AppDbContext` and its model configuration, EF Core migrations, ASP.NET Core Identity, the service implementations, and `DbInitializer` (migrations plus seed data). |
+| `PosAccounting.Web` | MVC controllers and Razor views, cookie authentication, permission-based authorisation, and the Bootstrap layout. |
+
+## Double-entry accounting
+
+### The single posting gateway
+
+Every module writes to the general ledger only through `IJournalPostingService` (`JournalPostingService`). It enforces these rules for every entry, automatic or manual:
+
+* At least two lines.
+* Each line has either a debit or a credit, never both, never negative, never zero.
+* Amounts are rounded to 2 decimals, then total debits must equal total credits.
+* Every account exists, is active and is a posting account, not a group (header) account.
+* The entry date falls in an open accounting period of an open fiscal year.
+
+Automatic entries (sales, purchases, expenses, payroll) call `PostAsync`. Manual journals go through `CreateDraftAsync` → `SubmitForApprovalAsync` → `ApproveAndPostAsync` (or `RejectAsync`), and drafts can be edited with `UpdateDraftAsync`.
+
+If the caller has already opened a database transaction, for example the POS saving a sale, its items, its payment and its stock movements, the posting joins that transaction, so either everything is saved or nothing is. Otherwise the service opens its own.
+
+### Posted entries are permanent
+
+Once posted, an entry cannot be edited or deleted. Mistakes are corrected with `ReverseAsync`, which posts a mirror-image entry and marks the original as Reversed. This is enforced in two places:
+
+1. **Application:** `AppDbContext.SaveChangesAsync` refuses any change to a posted entry or its lines, except the Posted → Reversed status change.
+2. **Database:** two triggers (migration `JournalIntegrityTriggers`) refuse the same changes even if someone edits the tables directly in SSMS:
+   * `trg_JournalEntries_Protect` blocks deleting or editing posted entries, and refuses the change to Posted unless the entry has at least two lines and its debits equal its credits.
+   * `trg_JournalEntryLines_Protect` blocks inserting, updating or deleting lines of a posted entry.
+
+   A check constraint on `JournalEntryLines` also requires each line to be a positive debit or a positive credit.
+
+### Balances are always calculated
+
+No account, customer or supplier balance is stored. Balances are always summed from posted journal lines (status Posted or Reversed, since a reversed entry and its reversal cancel each other out). Journal lines can carry a `CustomerId`, `SupplierId` or `EmployeeId`, so customer and supplier balances reconcile exactly to the Accounts Receivable and Accounts Payable control accounts.
+
+### Chart of accounts
+
+The seeded chart has the five classes (Assets, Liabilities, Equity, Revenue, Expenses) and the accounts from the specification. Each account has:
+
+* **Type:** decides the normal balance (assets and expenses are debit-normal).
+* **Classification (SubType):** decides where it appears on the Balance Sheet or P&L (current asset, non-current liability, contra revenue, cost of sales ...).
+* **Cash flow section:** Operating, Investing or Financing, used by the Cash Flow Statement.
+* **System key:** a stable key such as `CASH`, `AR` or `SALES` that automatic postings use. Administrators can rename or renumber system accounts, but not delete them or change their type.
+
+## Inventory valuation
+
+Inventory uses the **weighted average cost** method. `Product.AverageCost` is recalculated on each receipt, every stock change is appended to the `StockMovements` ledger, and the `Inventory` table holds the quantity per warehouse. (Built in milestone 2.)
+
+## Security
+
+* ASP.NET Core Identity with PBKDF2 password hashing, an 8-character minimum with mixed character classes, and a 15-minute lockout after 5 failed attempts.
+* Every page requires sign-in. Modules add `[HasPermission(...)]`, which checks the user's roles against the `RolePermissions` table. Administrators always pass.
+* Role and active-status changes reach signed-in users within a minute (security stamp validation).
+* Anti-forgery tokens on every form post, `HttpOnly` and `SameSite=Strict` cookies, and security headers.
+* EF Core parameterises every query, and the one raw SQL command (document numbering) uses parameters, so user input never reaches SQL as text.
+* Every insert, update and delete, and every sign-in, sign-out and failed sign-in, is written to `AuditLogs` with the user, time, IP address and changed values.
+
+## Document numbers
+
+`DocumentNumberService` allocates numbers such as `INV-000123` with one atomic `UPDATE ... OUTPUT` on `DocumentSequences`, so concurrent cashiers never get the same number.

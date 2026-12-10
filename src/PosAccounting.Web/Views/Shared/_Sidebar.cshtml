@@ -1,0 +1,48 @@
+@model (HashSet<string> Perms, string? Controller, string? Action)
+@{
+    // Text, icon, controller, action, permission, milestone in which the module is delivered (null = available now).
+    var items = new (string Text, string Icon, string? Ctrl, string? Act, string? Perm, int? Milestone)[]
+    {
+        ("Dashboard", "speedometer2", "Home", "Index", null, null),
+        ("Point of Sale", "upc-scan", null, null, Permissions.PosAccess, 2),
+        ("Sales Management", "receipt", null, null, Permissions.SalesView, 2),
+        ("Purchase Management", "cart-plus", null, null, Permissions.PurchasesView, 2),
+        ("Products", "box-seam", null, null, Permissions.ProductsView, 2),
+        ("Categories", "tags", null, null, Permissions.ProductsView, 2),
+        ("Inventory", "boxes", null, null, Permissions.InventoryView, 2),
+        ("Customers", "people", null, null, Permissions.CustomersView, 2),
+        ("Suppliers", "truck", null, null, Permissions.SuppliersView, 2),
+        ("Employees", "person-badge", null, null, Permissions.EmployeesView, 3),
+        ("Payroll", "cash-stack", null, null, Permissions.PayrollManage, 3),
+        ("Expenses", "wallet2", null, null, Permissions.ExpensesView, 3),
+        ("Chart of Accounts", "diagram-3", "ChartOfAccounts", "Index", Permissions.AccountsView, null),
+        ("Journals & Ledger", "journal-text", null, null, Permissions.AccountsView, 3),
+        ("Financial Statements", "bar-chart-line", null, null, Permissions.FinancialStatementsView, 3),
+        ("Reports", "file-earmark-bar-graph", null, null, Permissions.ReportsView, 4),
+        ("User Management", "person-gear", "Users", "Index", Permissions.UsersManage, null),
+        ("Roles & Permissions", "shield-lock", "Roles", "Index", Permissions.RolesManage, null),
+        ("Settings", "gear", "Settings", "Index", Permissions.SettingsManage, null),
+        ("Fiscal Years", "calendar3", "Settings", "FiscalYears", Permissions.SettingsManage, null),
+        ("Audit Log", "clock-history", "AuditLog", "Index", Permissions.AuditLogView, null),
+    };
+}
+<nav class="nav flex-column">
+    @foreach (var i in items)
+    {
+        if (i.Perm is not null && !Model.Perms.Contains(i.Perm)) { continue; }
+        if (i.Milestone is int m)
+        {
+            <span class="nav-link disabled" title="Arrives in milestone @m">
+                <i class="bi bi-@i.Icon"></i><span>@i.Text</span><span class="badge soon">M@(m)</span>
+            </span>
+        }
+        else
+        {
+            var active = string.Equals(Model.Controller, i.Ctrl, StringComparison.OrdinalIgnoreCase)
+                         && (i.Ctrl != "Settings" || string.Equals(Model.Action, i.Act, StringComparison.OrdinalIgnoreCase));
+            <a class="nav-link @(active ? "active" : "")" asp-controller="@i.Ctrl" asp-action="@i.Act">
+                <i class="bi bi-@i.Icon"></i><span>@i.Text</span>
+            </a>
+        }
+    }
+</nav>

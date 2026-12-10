@@ -1,0 +1,69 @@
+@model AccountEditViewModel
+@{
+    ViewData["Title"] = Model.Id is null ? "New account" : $"Edit {Model.Code} {Model.Name}";
+    var locked = Model.IsSystem;
+}
+<div class="card" style="max-width:720px">
+    <div class="card-body">
+        @if (Model.IsSystem)
+        {
+            <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i>This is a system account used by automatic postings. You can rename or renumber it, but its type and classification are fixed.</div>
+        }
+        <form asp-action="Save" method="post">
+            <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+            <input type="hidden" asp-for="Id" />
+            <div class="row g-3">
+                <div class="col-md-4"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" /></div>
+                <div class="col-md-8"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
+                <div class="col-md-6">
+                    <label asp-for="ParentId" class="form-label"></label>
+                    <select asp-for="ParentId" class="form-select" id="parent">
+                        <option value="">(top level)</option>
+                        @foreach (var p in Model.ParentOptions)
+                        {
+                            <option value="@p.Id" data-type="@p.Type" selected="@(Model.ParentId == p.Id)">@p.Label</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Type" class="form-label"></label>
+                    <select asp-for="Type" asp-items="Html.GetEnumSelectList<AccountType>()" class="form-select" id="type" disabled="@locked"></select>
+                    @if (locked) { <input type="hidden" asp-for="Type" /> }
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="SubType" class="form-label"></label>
+                    <select asp-for="SubType" asp-items="Html.GetEnumSelectList<AccountSubType>()" class="form-select" disabled="@locked"></select>
+                    @if (locked) { <input type="hidden" asp-for="SubType" /> }
+                    <div class="form-text">Decides where the account appears on the Balance Sheet or Profit and Loss.</div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="CashFlowCategory" class="form-label"></label>
+                    <select asp-for="CashFlowCategory" asp-items="Html.GetEnumSelectList<CashFlowCategory>()" class="form-select"></select>
+                </div>
+                <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+                <div class="col-12 d-flex flex-wrap gap-4">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsGroup" class="form-check-input" disabled="@locked" /><label asp-for="IsGroup" class="form-check-label"></label>
+                        @if (locked) { <input type="hidden" asp-for="IsGroup" /> }
+                    </div>
+                    <div class="form-check form-switch"><input asp-for="IsCashOrBank" class="form-check-input" /><label asp-for="IsCashOrBank" class="form-check-label"></label></div>
+                    <div class="form-check form-switch"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+                </div>
+            </div>
+            <div class="mt-4">
+                <button class="btn btn-primary">Save</button>
+                <a asp-action="Index" class="btn btn-link">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+@section Scripts {
+<script>
+    // Keep the account type in step with the chosen parent.
+    const parent = document.getElementById('parent'), type = document.getElementById('type');
+    parent?.addEventListener('change', () => {
+        const t = parent.selectedOptions[0]?.dataset.type;
+        if (t && !type.disabled) [...type.options].forEach(o => o.selected = o.text === t);
+    });
+</script>
+}

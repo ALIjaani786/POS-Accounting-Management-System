@@ -1,0 +1,41 @@
+@model SettingsViewModel
+@{ ViewData["Title"] = "Settings"; }
+<form asp-action="Index" method="post">
+    <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-header">Business</div><div class="card-body row g-3">
+                <div class="col-12"><label asp-for="BusinessName" class="form-label"></label><input asp-for="BusinessName" class="form-control" /></div>
+                <div class="col-12"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+                <div class="col-12"><label asp-for="TaxNumber" class="form-label"></label><input asp-for="TaxNumber" class="form-control" /></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-header">Currency and tax</div><div class="card-body row g-3">
+                <div class="col-md-6"><label asp-for="CurrencyCode" class="form-label"></label><input asp-for="CurrencyCode" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="CurrencySymbol" class="form-label"></label><input asp-for="CurrencySymbol" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="DefaultTaxRate" class="form-label"></label><input asp-for="DefaultTaxRate" class="form-control" step="0.01" /></div>
+                <div class="col-md-6"><label asp-for="FiscalYearStartMonth" class="form-label"></label>
+                    <select asp-for="FiscalYearStartMonth" class="form-select">
+                        @for (var m = 1; m <= 12; m++) { <option value="@m" selected="@(Model.FiscalYearStartMonth == m)">@System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m)</option> }
+                    </select></div>
+                <div class="col-12 form-check form-switch ms-2"><input asp-for="PricesIncludeTax" class="form-check-input" /><label asp-for="PricesIncludeTax" class="form-check-label"></label></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-header">Receipts</div><div class="card-body row g-3">
+                <div class="col-12"><label asp-for="ReceiptHeader" class="form-label"></label><textarea asp-for="ReceiptHeader" class="form-control" rows="2"></textarea></div>
+                <div class="col-12"><label asp-for="ReceiptFooter" class="form-label"></label><textarea asp-for="ReceiptFooter" class="form-control" rows="2"></textarea></div>
+            </div></div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100"><div class="card-header">Controls</div><div class="card-body">
+                <div class="form-check form-switch mb-2"><input asp-for="RequireJournalApproval" class="form-check-input" /><label asp-for="RequireJournalApproval" class="form-check-label"></label></div>
+                <div class="form-check form-switch"><input asp-for="AllowNegativeStock" class="form-check-input" /><label asp-for="AllowNegativeStock" class="form-check-label"></label></div>
+            </div></div>
+        </div>
+    </div>
+    <button class="btn btn-primary mt-3">Save settings</button>
+</form>

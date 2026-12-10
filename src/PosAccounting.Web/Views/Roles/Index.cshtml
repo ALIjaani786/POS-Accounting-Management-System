@@ -1,0 +1,30 @@
+@model List<RoleListItem>
+@{ ViewData["Title"] = "Roles & Permissions"; }
+<div class="d-flex mb-3"><a asp-action="Create" class="btn btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New role</a></div>
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Role</th><th>Description</th><th class="num">Users</th><th class="num">Permissions</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td>@r.Name @if (r.IsSystem) { <span class="badge bg-light text-secondary border ms-1">Built-in</span> }</td>
+                <td class="text-secondary">@r.Description</td>
+                <td class="num">@r.Users</td>
+                <td class="num">@(r.Name == AppRoles.Administrator ? "All" : r.Permissions.ToString())</td>
+                <td class="text-end text-nowrap">
+                    @if (r.Name != AppRoles.Administrator)
+                    {
+                        <a asp-action="Permissions" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Permissions</a>
+                    }
+                    <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Edit</a>
+                    @if (!r.IsSystem)
+                    {
+                        <form asp-action="Delete" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Delete the role @r.Name?"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

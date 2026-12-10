@@ -1,0 +1,7 @@
+@model ErrorViewModel
+@{ ViewData["Title"] = "Error"; Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_LoginLayout"; }
+<div class="card p-4">
+    <h2 class="text-danger h4">Something went wrong</h2>
+    <p>The error has been logged. Please try again, or contact your administrator if it keeps happening.</p>
+    @if (Model.ShowRequestId) { <p class="text-secondary small">Request ID: <code>@Model.RequestId</code></p> }
+</div>
