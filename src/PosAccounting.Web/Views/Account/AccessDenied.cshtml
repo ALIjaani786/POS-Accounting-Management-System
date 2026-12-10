@@ -1,0 +1,7 @@
+@{ ViewData["Title"] = "Access denied"; Layout = User.Identity?.IsAuthenticated == true ? "_Layout" : "_LoginLayout"; }
+<div class="card p-4 text-center">
+    <i class="bi bi-shield-x text-danger" style="font-size:2.5rem"></i>
+    <h2 class="h5 mt-2">You don't have permission to open this page</h2>
+    <p class="text-secondary">Ask an administrator to grant your role access.</p>
+    <div><a class="btn btn-primary" href="/">Back to dashboard</a></div>
+</div>

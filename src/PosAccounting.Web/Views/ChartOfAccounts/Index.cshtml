@@ -1,0 +1,56 @@
+@model List<AccountTreeRow>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Chart of Accounts";
+    var canManage = await PermissionService.HasAsync(User, Permissions.AccountsManage);
+}
+<div class="d-flex gap-2 mb-3 align-items-center">
+    <form method="get" class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" name="showInactive" value="true" id="si" @(ViewBag.ShowInactive ? "checked" : "") onchange="this.form.submit()" />
+        <label class="form-check-label" for="si">Show inactive accounts</label>
+    </form>
+    @if (canManage)
+    {
+        <a asp-action="Create" class="btn btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New account</a>
+    }
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Code</th><th>Account</th><th>Type</th><th>Classification</th><th class="num">Balance</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var a in Model)
+            {
+                <tr class="@(a.IsGroup ? "coa-group table-light" : "") @(a.IsActive ? "" : "text-secondary")">
+                    <td><code>@a.Code</code></td>
+                    <td>
+                        <span class="coa-indent" style="width:@(a.Depth * 1.4)rem"></span>
+                        @if (a.IsGroup) { <i class="bi bi-folder2-open text-warning me-1"></i> }
+                        @a.Name
+                        @if (a.IsCashOrBank) { <span class="badge bg-success-subtle text-success-emphasis ms-1">Cash/Bank</span> }
+                        @if (a.SystemKey is not null) { <span class="badge bg-light text-secondary border ms-1" title="Used by automatic postings">System</span> }
+                        @if (!a.IsActive) { <span class="badge bg-secondary ms-1">Inactive</span> }
+                    </td>
+                    <td>@a.Type</td>
+                    <td class="small text-secondary">@a.SubType</td>
+                    <td class="num">@a.Balance.Amount()</td>
+                    <td class="text-end text-nowrap">
+                        @if (canManage)
+                        {
+                            if (a.IsGroup) { <a asp-action="Create" asp-route-parentId="@a.Id" class="btn btn-sm btn-link py-0" title="Add sub-account"><i class="bi bi-plus-circle"></i></a> }
+                            <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-link py-0" title="Edit"><i class="bi bi-pencil"></i></a>
+                            if (!a.IsSystem)
+                            {
+                                <form asp-action="Delete" asp-route-id="@a.Id" method="post" class="d-inline" data-confirm="Delete @a.Code @a.Name?">
+                                    <button class="btn btn-sm btn-link py-0 text-danger" title="Delete"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<p class="text-secondary small mt-2">Balances are shown in each account's normal direction and are calculated from posted journal entries. Group totals include their sub-accounts.</p>

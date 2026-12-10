@@ -1,0 +1,40 @@
+@model List<UserListItem>
+@{ ViewData["Title"] = "User Management"; }
+<div class="d-flex gap-2 mb-3">
+    <form method="get" class="d-flex gap-2">
+        <input name="q" value="@ViewBag.Query" class="form-control" placeholder="Search name or email" />
+        <button class="btn btn-outline-secondary"><i class="bi bi-search"></i></button>
+    </form>
+    <a asp-action="Create" class="btn btn-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>New user</a>
+</div>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Name</th><th>Email</th><th>Roles</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var u in Model)
+            {
+                <tr>
+                    <td>@u.FullName</td>
+                    <td>@u.Email</td>
+                    <td>@u.Roles</td>
+                    <td>
+                        @if (!u.IsActive) { <span class="badge bg-secondary">Inactive</span> }
+                        else if (u.IsLockedOut) { <span class="badge bg-warning text-dark">Locked</span> }
+                        else { <span class="badge bg-success">Active</span> }
+                    </td>
+                    <td>@(u.LastLoginAt?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "Never")</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a asp-action="ResetPassword" asp-route-id="@u.Id" class="btn btn-sm btn-outline-secondary">Reset password</a>
+                        @if (u.IsLockedOut)
+                        {
+                            <form asp-action="Unlock" asp-route-id="@u.Id" method="post" class="d-inline"><button class="btn btn-sm btn-outline-warning">Unlock</button></form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

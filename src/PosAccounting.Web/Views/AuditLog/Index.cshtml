@@ -1,0 +1,46 @@
+@model List<PosAccounting.Domain.Entities.AuditLog>
+@{
+    ViewData["Title"] = "Audit Log";
+    int pageNo = ViewBag.Page, size = ViewBag.PageSize, total = ViewBag.Total;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+}
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto"><input type="date" name="from" value="@(((DateOnly?)ViewBag.From)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@(((DateOnly?)ViewBag.To)?.ToString("yyyy-MM-dd"))" class="form-control" /></div>
+    <div class="col-auto"><input name="user" value="@ViewBag.User" class="form-control" placeholder="User" /></div>
+    <div class="col-auto">
+        <select name="entity" class="form-select">
+            <option value="">All records</option>
+            @foreach (string e in ViewBag.Entities) { <option selected="@(e == (string?)ViewBag.Entity)">@e</option> }
+        </select>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Record</th><th>Changes</th><th>IP</th></tr></thead>
+            <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td class="text-nowrap">@a.Timestamp.ToLocalTime().ToString("dd MMM yyyy HH:mm:ss")</td>
+                    <td>@a.UserName</td>
+                    <td><span class="badge bg-light text-dark border">@a.Action</span></td>
+                    <td>@a.EntityName <span class="text-secondary">@a.EntityId</span></td>
+                    <td class="small" style="max-width:480px">
+                        @if (a.OldValues is not null) { <div class="text-danger text-break">− @a.OldValues</div> }
+                        @if (a.NewValues is not null) { <div class="text-success text-break">+ @a.NewValues</div> }
+                    </td>
+                    <td class="small text-secondary">@a.IpAddress</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<nav class="mt-3 d-flex align-items-center gap-2">
+    <span class="text-secondary small">@total records · page @pageNo of @pages</span>
+    @if (pageNo > 1) { <a class="btn btn-sm btn-outline-secondary" href="?page=@(pageNo - 1)&from=@ViewBag.From&to=@ViewBag.To&user=@ViewBag.User&entity=@ViewBag.Entity">Previous</a> }
+    @if (pageNo < pages) { <a class="btn btn-sm btn-outline-secondary" href="?page=@(pageNo + 1)&from=@ViewBag.From&to=@ViewBag.To&user=@ViewBag.User&entity=@ViewBag.Entity">Next</a> }
+</nav>

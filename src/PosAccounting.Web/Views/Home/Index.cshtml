@@ -1,0 +1,82 @@
+@using PosAccounting.Application.Dashboard
+@{
+    ViewData["Title"] = "Dashboard";
+    var s = (DashboardStats)ViewBag.Stats;
+    var recent = (IReadOnlyList<RecentJournal>)ViewBag.Recent;
+    var low = (IReadOnlyList<LowStockItem>)ViewBag.LowStock;
+    var month = s.PeriodStart.ToString("MMMM yyyy");
+    var tiles = new (string Label, decimal Value, string Icon, string Sub)[]
+    {
+        ("Today's Sales", s.TodaysSales, "cart-check", s.AsOf.ToString("dd MMM yyyy")),
+        ("Monthly Sales", s.MonthlySales, "calendar-month", month),
+        ("Total Purchases", s.TotalPurchases, "bag", month),
+        ("Total Revenue", s.TotalRevenue, "graph-up-arrow", month),
+        ("Total Expenses", s.TotalExpenses, "wallet2", month + ", incl. cost of sales"),
+        ("Gross Profit", s.GrossProfit, "pie-chart", month),
+        ("Net Profit", s.NetProfit, "trophy", month),
+        ("Cash in Hand", s.CashInHand, "cash-coin", "Balance today"),
+        ("Bank Balance", s.BankBalance, "bank", "All bank accounts"),
+        ("Accounts Receivable", s.AccountsReceivable, "person-lines-fill", "Owed by customers"),
+        ("Accounts Payable", s.AccountsPayable, "truck", "Owed to suppliers"),
+        ("Inventory Value", s.InventoryValue, "boxes", "Weighted average cost"),
+    };
+}
+<div class="row g-3 mb-4">
+    @foreach (var t in tiles)
+    {
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card stat">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="label">@t.Label</div>
+                        <div class="value @(t.Value < 0 ? "text-danger" : "")">@t.Value.Money()</div>
+                        <div class="sub">@t.Sub</div>
+                    </div>
+                    <i class="bi bi-@t.Icon icon"></i>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">Recent transactions</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead><tr><th>Entry</th><th>Date</th><th>Description</th><th>Source</th><th class="num">Amount</th></tr></thead>
+                    <tbody>
+                    @if (recent.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-secondary py-4">No posted transactions yet.</td></tr>
+                    }
+                    @foreach (var r in recent)
+                    {
+                        <tr><td><code>@r.EntryNumber</code></td><td>@r.Date.ToString("dd MMM yyyy")</td><td>@r.Description</td><td>@r.Source</td><td class="num">@r.Amount.Amount()</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-exclamation-triangle text-warning me-1"></i>Low-stock alerts</div>
+            <ul class="list-group list-group-flush">
+                @if (low.Count == 0)
+                {
+                    <li class="list-group-item text-secondary text-center py-4">All products are above their minimum level.</li>
+                }
+                @foreach (var p in low)
+                {
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>@p.Name <span class="text-secondary small">@p.Sku</span></span>
+                        <span class="badge bg-danger-subtle text-danger-emphasis">@p.Quantity.ToString("0.###") / @p.MinimumLevel.ToString("0.###")</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+<p class="text-secondary small mt-3 mb-0">Every figure is calculated live from posted ledger entries in SQL Server. Sales, purchase and profit charts arrive with the reports milestone.</p>
