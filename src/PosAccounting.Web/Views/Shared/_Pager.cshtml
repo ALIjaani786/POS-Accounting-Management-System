@@ -1,0 +1,14 @@
+@{
+    int pageNo = ViewBag.Page, size = ViewBag.PageSize, total = ViewBag.Total;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    string Link(int p)
+    {
+        var q = Context.Request.Query.Where(kv => kv.Key != "page").Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value.ToString())}");
+        return "?" + string.Join("&", q.Append($"page={p}"));
+    }
+}
+<nav class="mt-3 d-flex align-items-center gap-2">
+    <span class="text-secondary small">@total records · page @pageNo of @pages</span>
+    @if (pageNo > 1) { <a class="btn btn-sm btn-outline-secondary" href="@Link(pageNo - 1)">Previous</a> }
+    @if (pageNo < pages) { <a class="btn btn-sm btn-outline-secondary" href="@Link(pageNo + 1)">Next</a> }
+</nav>

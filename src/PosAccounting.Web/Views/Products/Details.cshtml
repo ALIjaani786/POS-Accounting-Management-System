@@ -1,0 +1,68 @@
+@model PosAccounting.Domain.Entities.Product
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = Model.Name;
+    var movements = (List<PosAccounting.Domain.Entities.StockMovement>)ViewBag.Movements;
+    var qty = Model.Stock.Sum(s => s.Quantity);
+    var canManage = await PermissionService.HasAsync(User, Permissions.ProductsManage);
+}
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-link px-0"><i class="bi bi-arrow-left"></i> Products</a>
+    @if (canManage)
+    {
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Edit</a>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete @Model.Name? Products with history are set to inactive instead.">
+            <button class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i>Delete</button>
+        </form>
+    }
+</div>
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            @if (Model.ImagePath is not null) { <img src="@Model.ImagePath" class="card-img-top" style="max-height:240px;object-fit:contain" alt="" /> }
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5">SKU</dt><dd class="col-7"><code>@Model.Sku</code></dd>
+                    <dt class="col-5">Barcode</dt><dd class="col-7">@(Model.Barcode ?? "-")</dd>
+                    <dt class="col-5">Category</dt><dd class="col-7">@Model.Category?.Name</dd>
+                    <dt class="col-5">Brand</dt><dd class="col-7">@(Model.Brand?.Name ?? "-")</dd>
+                    <dt class="col-5">Unit</dt><dd class="col-7">@Model.Unit?.Name</dd>
+                    <dt class="col-5">Selling price</dt><dd class="col-7">@Model.SellingPrice.ToString("N2")</dd>
+                    <dt class="col-5">Last purchase price</dt><dd class="col-7">@Model.PurchasePrice.ToString("N2")</dd>
+                    <dt class="col-5">Average cost</dt><dd class="col-7">@Model.AverageCost.ToString("N4")</dd>
+                    <dt class="col-5">Tax rate</dt><dd class="col-7">@(Model.TaxRate is null ? "Default" : Model.TaxRate.Value.ToString("0.##") + "%")</dd>
+                    <dt class="col-5">Minimum level</dt><dd class="col-7">@Model.MinimumStockLevel.ToString("0.###")</dd>
+                    <dt class="col-5">Status</dt><dd class="col-7">@Model.Status</dd>
+                </dl>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header">Stock by warehouse</div>
+            <ul class="list-group list-group-flush">
+                @foreach (var s in Model.Stock) { <li class="list-group-item d-flex"><span>@s.Warehouse?.Name</span><span class="ms-auto">@s.Quantity.ToString("0.###")</span></li> }
+                <li class="list-group-item d-flex fw-semibold"><span>Total</span><span class="ms-auto @(qty <= Model.MinimumStockLevel ? "text-danger" : "")">@qty.ToString("0.###")</span></li>
+                <li class="list-group-item d-flex small text-secondary"><span>Stock value</span><span class="ms-auto">@((qty * Model.AverageCost).ToString("N2"))</span></li>
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex">Recent stock movements <a asp-controller="Inventory" asp-action="Movements" asp-route-productId="@Model.Id" class="ms-auto small fw-normal">View all</a></div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Warehouse</th><th class="num">In</th><th class="num">Out</th><th class="num">Unit cost</th><th class="num">Balance</th></tr></thead>
+                    <tbody>
+                    @if (movements.Count == 0) { <tr><td colspan="8" class="text-center text-secondary py-3">No movements yet.</td></tr> }
+                    @foreach (var m in movements)
+                    {
+                        <tr><td>@m.MovementDate.ToString("dd MMM yyyy")</td><td>@m.Type</td><td>@m.Reference</td><td>@m.Warehouse?.Code</td>
+                            <td class="num text-success">@(m.QuantityIn == 0 ? "" : m.QuantityIn.ToString("0.###"))</td>
+                            <td class="num text-danger">@(m.QuantityOut == 0 ? "" : m.QuantityOut.ToString("0.###"))</td>
+                            <td class="num">@m.UnitCost.ToString("N2")</td><td class="num">@m.BalanceQuantity.ToString("0.###")</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

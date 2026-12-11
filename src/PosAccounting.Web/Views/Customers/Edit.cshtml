@@ -1,0 +1,3 @@
+@model PartyEditViewModel
+@{ ViewData["Title"] = Model.Id is null ? "New customer" : $"Edit {Model.Name}"; ViewData["Kind"] = "Customer"; }
+<partial name="_PartyEdit" model="Model" view-data="ViewData" />

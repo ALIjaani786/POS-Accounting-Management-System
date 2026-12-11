@@ -1,0 +1,53 @@
+@model ProductEditViewModel
+@{ ViewData["Title"] = Model.Id is null ? "New product" : $"Edit {Model.Name}"; }
+<form asp-action="Save" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card"><div class="card-header">Product details</div><div class="card-body row g-3">
+                <div class="col-12"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" autofocus /></div>
+                <div class="col-md-6"><label asp-for="Sku" class="form-label"></label><input asp-for="Sku" class="form-control" /></div>
+                <div class="col-md-6"><label asp-for="Barcode" class="form-label"></label><input asp-for="Barcode" class="form-control" placeholder="Scan or type" /></div>
+                <div class="col-md-4"><label asp-for="CategoryId" class="form-label"></label><select asp-for="CategoryId" asp-items="Model.Categories" class="form-select"><option value="">Choose...</option></select></div>
+                <div class="col-md-4"><label asp-for="BrandId" class="form-label"></label><select asp-for="BrandId" asp-items="Model.Brands" class="form-select"><option value="">(none)</option></select></div>
+                <div class="col-md-4"><label asp-for="UnitId" class="form-label"></label><select asp-for="UnitId" asp-items="Model.Units" class="form-select"><option value="">Choose...</option></select></div>
+                <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+            </div></div>
+            <div class="card mt-3"><div class="card-header">Pricing and stock control</div><div class="card-body row g-3">
+                <div class="col-md-3"><label asp-for="PurchasePrice" class="form-label"></label><input asp-for="PurchasePrice" class="form-control" step="0.01" /></div>
+                <div class="col-md-3"><label asp-for="SellingPrice" class="form-label"></label><input asp-for="SellingPrice" class="form-control" step="0.01" /></div>
+                <div class="col-md-3"><label asp-for="TaxRate" class="form-label"></label><input asp-for="TaxRate" class="form-control" step="0.01" /></div>
+                <div class="col-md-3"><label asp-for="MinimumStockLevel" class="form-label"></label><input asp-for="MinimumStockLevel" class="form-control" step="0.001" /></div>
+                <div class="col-md-3"><label asp-for="Status" class="form-label"></label><select asp-for="Status" asp-items="Html.GetEnumSelectList<ProductStatus>()" class="form-select"></select></div>
+                @if (Model.Id is not null)
+                {
+                    <div class="col-md-9 d-flex align-items-end"><span class="text-secondary small">Weighted average cost: <strong>@Model.AverageCost.ToString("N4")</strong>. It updates automatically when stock is received.</span></div>
+                }
+            </div></div>
+            @if (Model.Id is null)
+            {
+                <div class="card mt-3"><div class="card-header">Opening stock (optional)</div><div class="card-body row g-3">
+                    <div class="col-md-4"><label asp-for="OpeningQuantity" class="form-label"></label><input asp-for="OpeningQuantity" class="form-control" step="0.001" /></div>
+                    <div class="col-md-4"><label asp-for="OpeningUnitCost" class="form-label"></label><input asp-for="OpeningUnitCost" class="form-control" step="0.01" placeholder="Purchase price" /></div>
+                    <div class="col-12 small text-secondary">Opening stock is added to the default warehouse and posted as Dr Inventory, Cr Owner's Capital.</div>
+                </div></div>
+            }
+        </div>
+        <div class="col-lg-4">
+            <div class="card"><div class="card-header">Image</div><div class="card-body">
+                @if (Model.ImagePath is not null)
+                {
+                    <img src="@Model.ImagePath" class="img-fluid rounded mb-2" alt="" />
+                    <div class="form-check mb-2"><input asp-for="RemoveImage" class="form-check-input" /><label asp-for="RemoveImage" class="form-check-label"></label></div>
+                }
+                <input asp-for="Image" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                <div class="form-text">JPG, PNG or WebP, up to 2 MB.</div>
+            </div></div>
+        </div>
+    </div>
+    <div class="mt-3">
+        <button class="btn btn-primary">Save product</button>
+        <a asp-action="Index" class="btn btn-link">Cancel</a>
+    </div>
+</form>

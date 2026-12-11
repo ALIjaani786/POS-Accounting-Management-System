@@ -38,9 +38,18 @@ public class ChartOfAccountsController : Controller
                 var net = NetOf(a);
                 rows.Add(new AccountTreeRow
                 {
-                    Id = a.Id, Code = a.Code, Name = a.Name, Type = a.Type, SubType = a.SubType, ParentId = a.ParentId,
-                    Depth = depth, IsGroup = a.IsGroup, IsSystem = a.IsSystem, IsActive = a.IsActive,
-                    IsCashOrBank = a.IsCashOrBank, SystemKey = a.SystemKey,
+                    Id = a.Id,
+                    Code = a.Code,
+                    Name = a.Name,
+                    Type = a.Type,
+                    SubType = a.SubType,
+                    ParentId = a.ParentId,
+                    Depth = depth,
+                    IsGroup = a.IsGroup,
+                    IsSystem = a.IsSystem,
+                    IsActive = a.IsActive,
+                    IsCashOrBank = a.IsCashOrBank,
+                    SystemKey = a.SystemKey,
                     Balance = a.IsDebitNormal ? net : -net
                 });
                 Walk(a.Id, depth + 1);
@@ -73,9 +82,18 @@ public class ChartOfAccountsController : Controller
         if (a is null) return NotFound();
         var model = new AccountEditViewModel
         {
-            Id = a.Id, Code = a.Code, Name = a.Name, ParentId = a.ParentId, Type = a.Type, SubType = a.SubType,
-            CashFlowCategory = a.CashFlowCategory, IsGroup = a.IsGroup, IsCashOrBank = a.IsCashOrBank,
-            IsActive = a.IsActive, Description = a.Description, IsSystem = a.IsSystem,
+            Id = a.Id,
+            Code = a.Code,
+            Name = a.Name,
+            ParentId = a.ParentId,
+            Type = a.Type,
+            SubType = a.SubType,
+            CashFlowCategory = a.CashFlowCategory,
+            IsGroup = a.IsGroup,
+            IsCashOrBank = a.IsCashOrBank,
+            IsActive = a.IsActive,
+            Description = a.Description,
+            IsSystem = a.IsSystem,
             HasPostings = await _db.JournalEntryLines.AnyAsync(l => l.AccountId == id)
         };
         await FillOptionsAsync(model);

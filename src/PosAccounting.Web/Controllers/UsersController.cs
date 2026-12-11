@@ -30,8 +30,12 @@ public class UsersController : Controller
         {
             list.Add(new UserListItem
             {
-                Id = u.Id, FullName = u.FullName, Email = u.Email ?? "", IsActive = u.IsActive,
-                IsLockedOut = u.LockoutEnd > DateTimeOffset.UtcNow, LastLoginAt = u.LastLoginAt,
+                Id = u.Id,
+                FullName = u.FullName,
+                Email = u.Email ?? "",
+                IsActive = u.IsActive,
+                IsLockedOut = u.LockoutEnd > DateTimeOffset.UtcNow,
+                LastLoginAt = u.LastLoginAt,
                 Roles = string.Join(", ", await _users.GetRolesAsync(u))
             });
         }
@@ -50,8 +54,13 @@ public class UsersController : Controller
         if (u is null) return NotFound();
         return View(new UserEditViewModel
         {
-            Id = u.Id, FullName = u.FullName, Email = u.Email ?? "", PhoneNumber = u.PhoneNumber, IsActive = u.IsActive,
-            SelectedRoles = (await _users.GetRolesAsync(u)).ToList(), AvailableRoles = await RoleNamesAsync()
+            Id = u.Id,
+            FullName = u.FullName,
+            Email = u.Email ?? "",
+            PhoneNumber = u.PhoneNumber,
+            IsActive = u.IsActive,
+            SelectedRoles = (await _users.GetRolesAsync(u)).ToList(),
+            AvailableRoles = await RoleNamesAsync()
         });
     }
 
@@ -73,8 +82,13 @@ public class UsersController : Controller
         {
             user = new ApplicationUser
             {
-                UserName = model.Email, Email = model.Email, FullName = model.FullName, PhoneNumber = model.PhoneNumber,
-                IsActive = model.IsActive, EmailConfirmed = true, CreatedAt = DateTime.UtcNow
+                UserName = model.Email,
+                Email = model.Email,
+                FullName = model.FullName,
+                PhoneNumber = model.PhoneNumber,
+                IsActive = model.IsActive,
+                EmailConfirmed = true,
+                CreatedAt = DateTime.UtcNow
             };
             result = await _users.CreateAsync(user, model.Password!);
         }

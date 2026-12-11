@@ -1,0 +1,299 @@
+@{
+    ViewData["Title"] = "Point of Sale";
+    var s = (PosAccounting.Domain.Entities.BusinessSettings)ViewBag.Settings;
+    var banks = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.BankAccounts;
+    dynamic? walkIn = ViewBag.WalkIn;
+    var categories = (IEnumerable<dynamic>)ViewBag.Categories;
+}
+@section Styles {
+<style>
+    .content { padding: 1rem; }
+    .pos { display: grid; grid-template-columns: 1fr 440px; gap: 1rem; height: calc(100vh - 92px); }
+    .pos .panel { display: flex; flex-direction: column; min-height: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; overflow-y: auto; padding: .2rem; }
+    .tile { border: 1px solid #e5e7eb; background: #fff; border-radius: .5rem; padding: .5rem; text-align: left; cursor: pointer; }
+    .tile:hover { border-color: #2563eb; box-shadow: 0 0 0 2px #bfdbfe; }
+    .tile img, .tile .ph { width: 100%; height: 80px; object-fit: cover; border-radius: .35rem; background: #f3f4f6; display: flex; align-items: center; justify-content: center; color: #9ca3af; }
+    .tile .n { font-size: .85rem; font-weight: 500; margin-top: .35rem; line-height: 1.2; height: 2.4em; overflow: hidden; }
+    .tile .p { font-weight: 600; color: #1d4ed8; }
+    .tile.out { opacity: .55; }
+    .cart { flex: 1; overflow-y: auto; }
+    .cart td { vertical-align: middle; }
+    .cart input { width: 70px; }
+    .totals td { padding: .15rem 0; }
+    .grand { font-size: 1.6rem; font-weight: 700; }
+    .chips .btn { margin: 0 .25rem .4rem 0; }
+    @@media (max-width: 1100px) { .pos { grid-template-columns: 1fr; height: auto; } }
+</style>
+}
+@Html.AntiForgeryToken()
+<div class="pos">
+    <div class="panel">
+        <div class="d-flex gap-2 mb-2">
+            <div class="flex-grow-1"><input id="search" class="form-control form-control-lg" placeholder="Scan barcode or search products (F2)" autofocus /></div>
+            <select id="wh" class="form-select form-select-lg" style="max-width:200px" asp-items="(List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Warehouses"></select>
+        </div>
+        <div class="chips">
+            <button class="btn btn-sm btn-primary" data-cat="">All</button>
+            @foreach (var c in categories) { <button class="btn btn-sm btn-outline-secondary" data-cat="@c.Id">@c.Name</button> }
+        </div>
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="panel card">
+        <div class="card-body d-flex flex-column p-3" style="min-height:0">
+            <div class="d-flex gap-2 mb-2 align-items-center">
+                <i class="bi bi-person-circle fs-4 text-secondary"></i>
+                <div class="flex-grow-1 position-relative">
+                    <input id="customer" class="form-control" placeholder="Customer: @(walkIn?.Name ?? "Walk-in")" autocomplete="off" />
+                    <div id="custMenu" class="dropdown-menu w-100 shadow"></div>
+                </div>
+                <button class="btn btn-outline-secondary" id="clearCust" title="Walk-in customer"><i class="bi bi-x-lg"></i></button>
+            </div>
+            <div id="custInfo" class="small text-secondary mb-2"></div>
+            <div class="cart">
+                <table class="table table-sm">
+                    <thead><tr><th>Item</th><th>Qty</th><th>Disc.</th><th class="num">Total</th><th></th></tr></thead>
+                    <tbody id="cart"></tbody>
+                </table>
+                <div id="empty" class="text-center text-secondary py-5"><i class="bi bi-cart fs-1 d-block"></i>Scan or tap a product to start a sale</div>
+            </div>
+            <table class="w-100 totals small">
+                <tr><td>Subtotal</td><td class="num" id="tSub">0.00</td></tr>
+                <tr><td>Item discounts</td><td class="num" id="tItemDisc">0.00</td></tr>
+                <tr><td>Invoice discount</td><td class="num"><input id="invDisc" type="number" min="0" step="0.01" value="0" class="form-control form-control-sm d-inline-block text-end" style="width:110px" /></td></tr>
+                <tr><td>Tax (@(s.PricesIncludeTax ? "included" : "added"))</td><td class="num" id="tTax">0.00</td></tr>
+            </table>
+            <div class="d-flex align-items-baseline border-top pt-2 mt-1">
+                <span class="text-secondary">Total</span><span class="ms-auto grand">@s.CurrencySymbol <span id="tGrand">0.00</span></span>
+            </div>
+            <div class="d-flex gap-2 mt-2">
+                <button class="btn btn-outline-danger" id="clear"><i class="bi bi-trash"></i> Clear</button>
+                <button class="btn btn-success btn-lg flex-grow-1" id="pay" disabled><i class="bi bi-credit-card me-1"></i>Pay (F9)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="payModal" tabindex="-1"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <div class="d-flex justify-content-between mb-3 fs-5"><span>Amount due</span><strong>@s.CurrencySymbol <span id="pDue"></span></strong></div>
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label"><i class="bi bi-cash me-1"></i>Cash received</label><input id="pCash" type="number" min="0" step="0.01" class="form-control form-control-lg" />
+                <div class="mt-2 d-flex flex-wrap gap-1" id="quickCash"></div></div>
+            <div class="col-md-4"><label class="form-label"><i class="bi bi-credit-card me-1"></i>Card</label><input id="pCard" type="number" min="0" step="0.01" class="form-control form-control-lg" />
+                <input id="pCardRef" class="form-control form-control-sm mt-2" placeholder="Card slip / last 4 digits" /></div>
+            <div class="col-md-4"><label class="form-label"><i class="bi bi-bank me-1"></i>Bank transfer</label><input id="pBank" type="number" min="0" step="0.01" class="form-control form-control-lg" />
+                <select id="pBankAcc" class="form-select form-select-sm mt-2">@foreach (var b in banks) { <option value="@b.Value">@b.Text</option> }</select>
+                <input id="pBankRef" class="form-control form-control-sm mt-2" placeholder="Transfer reference" /></div>
+        </div>
+        <div class="row mt-3 fs-5">
+            <div class="col">Paid: <strong id="pPaid">0.00</strong></div>
+            <div class="col text-success">Change: <strong id="pChange">0.00</strong></div>
+            <div class="col text-danger">On credit: <strong id="pCredit">0.00</strong></div>
+        </div>
+        <div class="mt-2"><input id="notes" class="form-control" placeholder="Notes (optional)" maxlength="500" /></div>
+        <div id="pErr" class="alert alert-danger mt-3 d-none"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-success btn-lg" id="complete"><i class="bi bi-check2-circle me-1"></i>Complete sale</button></div>
+</div></div></div>
+
+<div class="modal fade" id="doneModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content text-center">
+    <div class="modal-body py-4">
+        <i class="bi bi-check-circle-fill text-success" style="font-size:3rem"></i>
+        <h4 class="mt-2" id="dInv"></h4>
+        <div class="fs-5">Change due: <strong id="dChange"></strong></div>
+        <div class="text-danger" id="dCredit"></div>
+        <div class="d-flex gap-2 justify-content-center mt-3">
+            <a class="btn btn-outline-secondary" id="dReceipt" target="_blank"><i class="bi bi-printer me-1"></i>Print receipt</a>
+            <a class="btn btn-outline-secondary" id="dInvoice" target="_blank"><i class="bi bi-file-earmark-text me-1"></i>A4 invoice</a>
+            <button class="btn btn-primary" data-bs-dismiss="modal">New sale (Enter)</button>
+        </div>
+    </div>
+</div></div></div>
+
+@section Scripts {
+<script>
+const SETTINGS = { includeTax: @(s.PricesIncludeTax ? "true" : "false"), defaultRate: @s.DefaultTaxRate.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+const WALKIN = @Html.Raw(Json.Serialize(walkIn));
+let cart = [], customer = null;
+const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const $ = id => document.getElementById(id);
+
+// ---- Product grid and search -------------------------------------------------
+async function loadGrid(cat) {
+    const res = await fetch(`/Pos/Grid?categoryId=${cat || ''}&warehouseId=${$('wh').value}`);
+    const items = await res.json();
+    const grid = $('grid');
+    grid.innerHTML = '';
+    items.forEach(p => {
+        const b = document.createElement('button');
+        b.className = 'tile' + (p.stock <= 0 ? ' out' : '');
+        b.innerHTML = (p.imagePath ? `<img alt="">` : `<div class="ph"><i class="bi bi-box fs-3"></i></div>`) + `<div class="n"></div><div class="d-flex"><span class="p"></span><small class="ms-auto text-secondary"></small></div>`;
+        if (p.imagePath) b.querySelector('img').src = p.imagePath;
+        b.querySelector('.n').textContent = p.name;
+        b.querySelector('.p').textContent = money(p.sellingPrice);
+        b.querySelector('small').textContent = `${Number(p.stock)} ${p.unit}`;
+        b.onclick = () => add(p);
+        grid.appendChild(b);
+    });
+}
+document.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('[data-cat]').forEach(x => x.className = 'btn btn-sm btn-outline-secondary');
+    b.className = 'btn btn-sm btn-primary';
+    loadGrid(b.dataset.cat);
+});
+$('wh').onchange = () => loadGrid(document.querySelector('[data-cat].btn-primary')?.dataset.cat);
+productPicker($('search'), add, { warehouseId: () => $('wh').value });
+
+// ---- Cart ----------------------------------------------------------------------
+function add(p) {
+    const line = cart.find(l => l.id === p.id);
+    if (line) line.qty += 1;
+    else cart.push({ id: p.id, name: p.name, price: p.sellingPrice, rate: p.taxRate ?? SETTINGS.defaultRate, qty: 1, disc: 0, stock: p.stock, fractions: p.fractions });
+    render();
+}
+function lineCalc(l, share) {
+    const net = r2(l.qty * l.price) - l.disc - share;
+    const tax = SETTINGS.includeTax ? r2(net - net / (1 + l.rate / 100)) : r2(net * l.rate / 100);
+    return { gross: r2(l.qty * l.price), tax, total: SETTINGS.includeTax ? net : net + tax };
+}
+function totals() {
+    const inv = Math.max(0, +$('invDisc').value || 0);
+    const nets = cart.map(l => r2(l.qty * l.price) - l.disc);
+    const sumNet = nets.reduce((a, b) => a + b, 0);
+    let shares = nets.map(n => sumNet ? r2(inv * n / sumNet) : 0);
+    if (shares.length) { const diff = r2(inv - shares.reduce((a, b) => a + b, 0)); const i = nets.indexOf(Math.max(...nets)); shares[i] = r2(shares[i] + diff); }
+    const calc = cart.map((l, i) => lineCalc(l, shares[i]));
+    return {
+        sub: r2(calc.reduce((a, c) => a + c.gross, 0)),
+        itemDisc: r2(cart.reduce((a, l) => a + l.disc, 0)),
+        tax: r2(calc.reduce((a, c) => a + c.tax, 0)),
+        grand: r2(calc.reduce((a, c) => a + c.total, 0)),
+        lines: calc
+    };
+}
+function render() {
+    const tb = $('cart');
+    tb.innerHTML = '';
+    const t = totals();
+    cart.forEach((l, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><div class="fw-medium"></div><small class="text-secondary"></small></td>
+            <td><input type="number" class="form-control form-control-sm qty" min="0" step="${l.fractions ? '0.001' : '1'}"></td>
+            <td><input type="number" class="form-control form-control-sm disc" min="0" step="0.01"></td>
+            <td class="num"></td><td><button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-lg"></i></button></td>`;
+        tr.querySelector('div').textContent = l.name;
+        tr.querySelector('small').textContent = `${money(l.price)} each` + (l.qty > l.stock ? ' · only ' + Number(l.stock) + ' in stock' : '');
+        if (l.qty > l.stock) tr.querySelector('small').classList.add('text-danger');
+        const q = tr.querySelector('.qty'); q.value = l.qty;
+        q.onchange = () => { l.qty = Math.max(0, +q.value || 0); if (!l.qty) cart.splice(i, 1); render(); };
+        const d = tr.querySelector('.disc'); d.value = l.disc || '';
+        d.onchange = () => { l.disc = Math.min(Math.max(0, +d.value || 0), r2(l.qty * l.price)); render(); };
+        tr.children[3].textContent = money(t.lines[i].total);
+        tr.querySelector('button').onclick = () => { cart.splice(i, 1); render(); };
+        tb.appendChild(tr);
+    });
+    $('empty').style.display = cart.length ? 'none' : '';
+    $('tSub').textContent = money(t.sub);
+    $('tItemDisc').textContent = money(-t.itemDisc);
+    $('tTax').textContent = money(t.tax);
+    $('tGrand').textContent = money(t.grand);
+    $('pay').disabled = !cart.length;
+}
+$('invDisc').oninput = render;
+$('clear').onclick = () => { if (!cart.length || confirm('Clear this sale?')) { cart = []; $('invDisc').value = 0; render(); } };
+
+// ---- Customer ------------------------------------------------------------------
+let custTimer;
+$('customer').oninput = () => {
+    clearTimeout(custTimer);
+    custTimer = setTimeout(async () => {
+        const res = await fetch(`/Customers/Search?q=${encodeURIComponent($('customer').value)}`);
+        const list = await res.json();
+        const m = $('custMenu');
+        m.innerHTML = '';
+        list.forEach(c => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'dropdown-item';
+            b.textContent = `${c.name}${c.phone ? ' · ' + c.phone : ''}`;
+            b.onmousedown = e => { e.preventDefault(); setCustomer(c); };
+            m.appendChild(b);
+        });
+        m.classList.toggle('show', list.length > 0);
+    }, 200);
+};
+$('customer').onblur = () => setTimeout(() => $('custMenu').classList.remove('show'), 150);
+function setCustomer(c) {
+    customer = c && !c.isWalkIn ? c : null;
+    $('customer').value = customer ? customer.name : '';
+    $('custMenu').classList.remove('show');
+    $('custInfo').textContent = customer ? `Balance ${money(customer.balance)} · credit limit ${customer.creditLimit ? money(customer.creditLimit) : 'none (cash only)'}` : '';
+}
+$('clearCust').onclick = () => setCustomer(null);
+
+// ---- Payment -------------------------------------------------------------------
+const payModal = new bootstrap.Modal($('payModal')), doneModal = new bootstrap.Modal($('doneModal'));
+function openPay() {
+    if (!cart.length) return;
+    const t = totals();
+    $('pDue').textContent = money(t.grand);
+    $('pCash').value = t.grand; $('pCard').value = ''; $('pBank').value = ''; $('pCardRef').value = ''; $('pBankRef').value = '';
+    $('pErr').classList.add('d-none');
+    const qc = $('quickCash'); qc.innerHTML = '';
+    [t.grand, ...[500, 1000, 5000].map(n => Math.ceil(t.grand / n) * n)].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4).forEach(v => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm btn-outline-secondary'; b.textContent = money(v);
+        b.onclick = () => { $('pCash').value = v; updatePay(); }; qc.appendChild(b);
+    });
+    updatePay();
+    payModal.show();
+    setTimeout(() => $('pCash').select(), 300);
+}
+function updatePay() {
+    const due = totals().grand, cash = +$('pCash').value || 0, card = +$('pCard').value || 0, bank = +$('pBank').value || 0;
+    const nonCash = card + bank, cashApplied = Math.min(cash, Math.max(0, due - nonCash));
+    $('pPaid').textContent = money(nonCash + cashApplied);
+    $('pChange').textContent = money(Math.max(0, cash - cashApplied));
+    $('pCredit').textContent = money(Math.max(0, due - nonCash - cashApplied));
+}
+['pCash', 'pCard', 'pBank'].forEach(id => $(id).oninput = updatePay);
+$('pay').onclick = openPay;
+
+$('complete').onclick = async () => {
+    const btn = $('complete');
+    btn.disabled = true;
+    const payments = [];
+    if (+$('pCash').value > 0) payments.push({ method: 1, amount: +$('pCash').value });
+    if (+$('pCard').value > 0) payments.push({ method: 2, amount: +$('pCard').value, reference: $('pCardRef').value || null });
+    if (+$('pBank').value > 0) payments.push({ method: 3, amount: +$('pBank').value, accountId: +$('pBankAcc').value || null, reference: $('pBankRef').value || null });
+    const body = { lines: cart.map(l => ({ productId: l.id, quantity: l.qty, discount: l.disc })), payments,
+        customerId: customer?.id ?? WALKIN?.id ?? null, warehouseId: +$('wh').value, invoiceDiscount: +$('invDisc').value || 0, notes: $('notes').value || null };
+    try {
+        const res = await fetch('/Pos/Checkout', { method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': csrfToken() }, body: JSON.stringify(body) });
+        const data = await res.json().catch(() => ({ error: 'The server could not complete the sale. Please try again.' }));
+        if (!res.ok) { $('pErr').textContent = data.error; $('pErr').classList.remove('d-none'); return; }
+        payModal.hide();
+        $('dInv').textContent = data.invoiceNumber;
+        $('dChange').textContent = money(data.change);
+        $('dCredit').textContent = data.balanceDue > 0 ? `${money(data.balanceDue)} added to the customer's account` : '';
+        $('dReceipt').href = data.receiptUrl; $('dInvoice').href = data.invoiceUrl;
+        doneModal.show();
+        cart = []; $('invDisc').value = 0; $('notes').value = ''; setCustomer(null); render();
+        loadGrid(document.querySelector('[data-cat].btn-primary')?.dataset.cat);
+    } finally { btn.disabled = false; }
+};
+$('doneModal').addEventListener('hidden.bs.modal', () => $('search').focus());
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'F2') { e.preventDefault(); $('search').focus(); }
+    if (e.key === 'F9') { e.preventDefault(); openPay(); }
+    if (e.key === 'Enter' && $('payModal').classList.contains('show') && document.activeElement?.id !== 'notes') { e.preventDefault(); $('complete').click(); }
+    if (e.key === 'Enter' && $('doneModal').classList.contains('show')) { e.preventDefault(); doneModal.hide(); }
+});
+
+loadGrid('');
+render();
+</script>
+}

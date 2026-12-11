@@ -28,7 +28,10 @@ public class RolesController : Controller
     {
         var list = await _db.Roles.OrderBy(r => r.Name).Select(r => new RoleListItem
         {
-            Id = r.Id, Name = r.Name!, Description = r.Description, IsSystem = r.IsSystem,
+            Id = r.Id,
+            Name = r.Name!,
+            Description = r.Description,
+            IsSystem = r.IsSystem,
             Users = _db.UserRoles.Count(ur => ur.RoleId == r.Id),
             Permissions = _db.RolePermissions.Count(rp => rp.RoleId == r.Id)
         }).ToListAsync();

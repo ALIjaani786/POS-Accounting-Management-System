@@ -1,0 +1,30 @@
+@model PartyEditViewModel
+@{ bool isCustomer = ViewData["Kind"] as string == "Customer"; }
+<div class="card" style="max-width:820px"><div class="card-body">
+<form asp-action="Save" method="post">
+    <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+    <input type="hidden" asp-for="Id" />
+    <div class="row g-3">
+        <div class="col-md-3"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" placeholder="Automatic" /></div>
+        <div class="col-md-9"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" autofocus /></div>
+        @if (!isCustomer) { <div class="col-md-6"><label asp-for="ContactPerson" class="form-label"></label><input asp-for="ContactPerson" class="form-control" /></div> }
+        <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="TaxNumber" class="form-label"></label><input asp-for="TaxNumber" class="form-control" /></div>
+        <div class="col-md-8"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+        @if (isCustomer)
+        {
+            <div class="col-md-4"><label asp-for="CreditLimit" class="form-label"></label><input asp-for="CreditLimit" class="form-control" step="0.01" />
+                <div class="form-text">0 means cash only: no sales on credit.</div></div>
+        }
+        else
+        {
+            <div class="col-md-4"><label asp-for="PaymentTermsDays" class="form-label"></label><input asp-for="PaymentTermsDays" class="form-control" /></div>
+        }
+        <div class="col-12"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" class="form-control" rows="2"></textarea></div>
+        <div class="col-12 form-check form-switch ms-2"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label">Active</label></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-primary">Save</button> <a asp-action="Index" class="btn btn-link">Cancel</a></div>
+</form>
+</div></div>

@@ -205,7 +205,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("[ParentId] IS NOT NULL");
 
-                    b.ToTable("Accounts");
+                    b.ToTable("Accounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_Accounts_NotOwnParent", "[ParentId] IS NULL OR [ParentId] <> [Id]");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.AccountingPeriod", b =>
@@ -309,7 +312,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.HasIndex("EmployeeId", "Date")
                         .IsUnique();
 
-                    b.ToTable("Attendance", (string)null);
+                    b.ToTable("Attendance", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Attendance_Times", "[OvertimeHours] >= 0 AND ([CheckIn] IS NULL OR [CheckOut] IS NULL OR [CheckOut] >= [CheckIn])");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.AuditLog", b =>
@@ -526,7 +532,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ParentId");
 
-                    b.ToTable("Categories");
+                    b.ToTable("Categories", t =>
+                        {
+                            t.HasCheckConstraint("CK_Categories_NotOwnParent", "[ParentId] IS NULL OR [ParentId] <> [Id]");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.Customer", b =>
@@ -1034,6 +1043,8 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.ToTable("JournalEntries", t =>
                         {
                             t.HasTrigger("trg_JournalEntries_Protect");
+
+                            t.HasCheckConstraint("CK_JournalEntries_NotSelfReversal", "([ReversalOfId] IS NULL OR [ReversalOfId] <> [Id]) AND ([ReversedById] IS NULL OR [ReversedById] <> [Id])");
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
@@ -1253,7 +1264,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.HasIndex("PayrollRunId", "EmployeeId")
                         .IsUnique();
 
-                    b.ToTable("PayrollDetails");
+                    b.ToTable("PayrollDetails", t =>
+                        {
+                            t.HasCheckConstraint("CK_PayrollDetails_Pay", "[BasicSalary] >= 0 AND [Allowances] >= 0 AND [OvertimeHours] >= 0 AND [OvertimeAmount] >= 0 AND [Deductions] >= 0 AND [NetPay] = [GrossPay] - [Deductions]");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.PayrollRun", b =>
@@ -1339,6 +1353,8 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.ToTable("Payroll", null, t =>
                         {
                             t.HasCheckConstraint("CK_Payroll_Month", "[Month] BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("CK_Payroll_Totals", "[TotalGross] >= 0 AND [TotalDeductions] >= 0 AND [TotalNet] = [TotalGross] - [TotalDeductions]");
                         });
                 });
 
@@ -1523,6 +1539,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("ReceivedDate")
                         .HasColumnType("date");
 
+                    b.Property<decimal>("ReturnCreditAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("ShippingCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1571,6 +1591,8 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.ToTable("Purchases", t =>
                         {
                             t.HasCheckConstraint("CK_Purchases_Amounts", "[GrandTotal] >= 0 AND [PaidAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_Purchases_Totals", "[SubTotal] >= 0 AND [DiscountAmount] >= 0 AND [TaxAmount] >= 0 AND [ShippingCost] >= 0 AND [ReturnCreditAmount] >= 0");
                         });
                 });
 
@@ -1585,6 +1607,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("DiscountAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LandedUnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
 
                     b.Property<decimal>("LineTotal")
                         .HasPrecision(18, 2)
@@ -1628,6 +1654,8 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.ToTable("PurchaseItems", t =>
                         {
+                            t.HasCheckConstraint("CK_PurchaseItems_Cost", "[UnitCost] >= 0 AND [DiscountAmount] >= 0 AND [TaxRate] >= 0");
+
                             t.HasCheckConstraint("CK_PurchaseItems_Qty", "[Quantity] > 0 AND [ReceivedQuantity] >= 0 AND [ReceivedQuantity] <= [Quantity] AND [ReturnedQuantity] <= [ReceivedQuantity]");
                         });
                 });
@@ -1646,6 +1674,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<decimal>("CreditedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("JournalEntryId")
                         .HasColumnType("int");
@@ -1707,7 +1739,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SupplierId");
 
-                    b.ToTable("PurchaseReturns");
+                    b.ToTable("PurchaseReturns", t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseReturns_Amounts", "[TotalAmount] >= 0 AND [TaxAmount] >= 0 AND [RefundReceived] >= 0 AND [CreditedAmount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.PurchaseReturnItem", b =>
@@ -1751,7 +1786,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseReturnId");
 
-                    b.ToTable("PurchaseReturnItems");
+                    b.ToTable("PurchaseReturnItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_PurchaseReturnItems_Qty", "[Quantity] > 0 AND [UnitCost] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.RolePermission", b =>
@@ -1834,6 +1872,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.Property<int>("PaymentStatus")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("ReturnCreditAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<DateTime>("SaleDate")
                         .HasColumnType("datetime2");
 
@@ -1874,6 +1916,8 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.ToTable("Sales", t =>
                         {
                             t.HasCheckConstraint("CK_Sales_Amounts", "[GrandTotal] >= 0 AND [PaidAmount] >= 0 AND [InvoiceDiscount] >= 0 AND [TaxAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_Sales_Totals", "[SubTotal] >= 0 AND [ItemDiscountTotal] >= 0 AND [ChangeGiven] >= 0 AND [ReturnCreditAmount] >= 0 AND [CostOfGoodsSold] >= 0");
                         });
                 });
 
@@ -1940,6 +1984,8 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.ToTable("SaleItems", t =>
                         {
+                            t.HasCheckConstraint("CK_SaleItems_Price", "[UnitPrice] >= 0 AND [DiscountAmount] >= 0 AND [TaxRate] >= 0 AND [UnitCost] >= 0");
+
                             t.HasCheckConstraint("CK_SaleItems_Qty", "[Quantity] > 0 AND [ReturnedQuantity] >= 0 AND [ReturnedQuantity] <= [Quantity]");
                         });
                 });
@@ -1962,6 +2008,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
                     b.Property<string>("CreatedBy")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
+
+                    b.Property<decimal>("CreditedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int?>("CustomerId")
                         .HasColumnType("int");
@@ -2023,7 +2073,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SaleId");
 
-                    b.ToTable("SalesReturns");
+                    b.ToTable("SalesReturns", t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesReturns_Amounts", "[TotalAmount] >= 0 AND [TaxAmount] >= 0 AND [RefundAmount] >= 0 AND [CreditedAmount] >= 0 AND [CostOfGoodsReturned] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.SalesReturnItem", b =>
@@ -2074,7 +2127,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SalesReturnId");
 
-                    b.ToTable("SalesReturnItems");
+                    b.ToTable("SalesReturnItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesReturnItems_Qty", "[Quantity] > 0 AND [UnitPrice] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.StockAdjustment", b =>
@@ -2138,7 +2194,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("WarehouseId");
 
-                    b.ToTable("StockAdjustments");
+                    b.ToTable("StockAdjustments", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockAdjustments_Transfer", "[ToWarehouseId] IS NULL OR [ToWarehouseId] <> [WarehouseId]");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.StockAdjustmentItem", b =>
@@ -2173,7 +2232,10 @@ namespace PosAccounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("StockAdjustmentId");
 
-                    b.ToTable("StockAdjustmentItems");
+                    b.ToTable("StockAdjustmentItems", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockAdjustmentItems_Qty", "[Quantity] > 0 AND [UnitCost] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("PosAccounting.Domain.Entities.StockMovement", b =>

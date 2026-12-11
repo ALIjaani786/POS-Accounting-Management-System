@@ -1,0 +1,20 @@
+@model PaymentFormViewModel
+@{ bool isCustomer = ViewData["Kind"] as string == "Customer"; }
+<div class="card" style="max-width:640px"><div class="card-body">
+    <p class="mb-3">@(isCustomer ? "Owed by" : "Owed to") <strong>@Model.PartyName</strong>: <strong>@Model.Outstanding.ToString("N2")</strong></p>
+    <form method="post">
+        <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+        <input type="hidden" asp-for="PartyId" /><input type="hidden" asp-for="PartyName" /><input type="hidden" asp-for="Outstanding" />
+        <div class="row g-3">
+            <div class="col-md-6"><label asp-for="Amount" class="form-label"></label><input asp-for="Amount" class="form-control" step="0.01" /></div>
+            <div class="col-md-6"><label asp-for="Date" class="form-label"></label><input asp-for="Date" type="datetime-local" class="form-control" /></div>
+            <div class="col-md-6"><label asp-for="Method" class="form-label"></label><select asp-for="Method" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-select"></select></div>
+            <div class="col-md-6"><label asp-for="AccountId" class="form-label"></label><select asp-for="AccountId" asp-items="Model.Accounts" class="form-select"><option value="">Default (cash drawer or main bank)</option></select></div>
+            <div class="col-12"><label asp-for="DocumentId" class="form-label">@(isCustomer ? "Apply first to invoice" : "Apply first to purchase")</label>
+                <select asp-for="DocumentId" asp-items="Model.Documents" class="form-select"><option value="">Oldest first</option></select></div>
+            <div class="col-md-6"><label asp-for="Reference" class="form-label"></label><input asp-for="Reference" class="form-control" placeholder="Cheque or transfer number" /></div>
+            <div class="col-md-6"><label asp-for="Notes" class="form-label"></label><input asp-for="Notes" class="form-control" /></div>
+        </div>
+        <div class="mt-3"><button class="btn btn-primary"><i class="bi bi-cash me-1"></i>Record payment</button> <a asp-action="Details" asp-route-id="@Model.PartyId" class="btn btn-link">Cancel</a></div>
+    </form>
+</div></div>

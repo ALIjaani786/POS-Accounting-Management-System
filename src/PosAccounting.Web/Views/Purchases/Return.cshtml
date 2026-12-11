@@ -1,0 +1,25 @@
+@model PosAccounting.Domain.Entities.Purchase
+@{
+    ViewData["Title"] = $"Return goods from {Model.PurchaseNumber}";
+    var accounts = (List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.Accounts;
+}
+<form method="post" class="card"><div class="card-body">
+    <p class="text-secondary">Returned goods leave stock at their landed cost. The value first reduces what we still owe on this purchase (@Model.BalanceDue.ToString("N2")); any rest is a refund due from @Model.Supplier?.Name.</p>
+    <table class="table align-middle">
+        <thead><tr><th>Product</th><th class="num">Received</th><th class="num">Already returned</th><th class="num">Landed cost</th><th style="width:140px">Return qty</th></tr></thead>
+        <tbody>
+        @foreach (var i in Model.Items)
+        {
+            var left = i.ReceivedQuantity - i.ReturnedQuantity;
+            <tr><td>@i.Product?.Name<input type="hidden" name="itemId" value="@i.Id" /></td><td class="num">@i.ReceivedQuantity.ToString("0.###")</td>
+                <td class="num">@i.ReturnedQuantity.ToString("0.###")</td><td class="num">@i.LandedUnitCost.ToString("N2")</td>
+                <td><input type="number" name="qty" class="form-control" min="0" max="@left.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="any" value="0" @(left <= 0 ? "readonly" : "") /></td></tr>
+        }
+        </tbody>
+    </table>
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Reason</label><input name="reason" class="form-control" maxlength="400" /></div>
+        <div class="col-md-6"><label class="form-label">Refund received into</label><select name="refundAccountId" class="form-select"><option value="">Cash drawer</option>@foreach (var a in accounts) { <option value="@a.Value">@a.Text</option> }</select></div>
+    </div>
+    <div class="mt-3"><button class="btn btn-danger" data-confirm="Record this return?">Record return</button> <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-link">Cancel</a></div>
+</div></form>

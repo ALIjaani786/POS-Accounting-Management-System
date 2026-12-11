@@ -1,0 +1,4 @@
+@model List<PartyListItem>
+@inject IPermissionService PermissionService
+@{ ViewData["Title"] = "Customers"; ViewData["Kind"] = "Customer"; ViewData["CanManage"] = await PermissionService.HasAsync(User, Permissions.CustomersManage); }
+<partial name="_PartyIndex" model="Model" view-data="ViewData" />

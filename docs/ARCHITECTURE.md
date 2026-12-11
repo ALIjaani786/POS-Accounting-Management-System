@@ -51,7 +51,35 @@ The seeded chart has the five classes (Assets, Liabilities, Equity, Revenue, Exp
 
 ## Inventory valuation
 
-Inventory uses the **weighted average cost** method. `Product.AverageCost` is recalculated on each receipt, every stock change is appended to the `StockMovements` ledger, and the `Inventory` table holds the quantity per warehouse. (Built in milestone 2.)
+Inventory uses the **weighted average cost** method, implemented in `InventoryService`:
+
+* **Receipts** (purchases, adjustments in, opening stock, restocked sales returns) recalculate the product's average: (existing value + incoming value) / (existing quantity + incoming quantity).
+* **Issues** (sales, adjustments out, damages) leave at the current average cost, which becomes the sale's cost of goods sold.
+* **Purchase returns** leave at the landed cost they came in at, and the average is recalculated for what remains.
+* **Transfers** move quantity between warehouses at the average cost and do not change value, so they post no journal.
+
+Every change appends a row to the `StockMovements` ledger with the quantity and average cost after the movement, and updates the `Inventory` table (quantity per product per warehouse). The product's stock rows are locked (`UPDLOCK`) for the length of the transaction, so two tills selling the same item can't read the same quantity. Selling below zero is refused unless "Allow selling below zero stock" is on in Settings.
+
+**Landed cost:** a purchase's invoice discount and shipping are spread over its lines in proportion to their value, so they become part of each product's stock cost.
+
+## Business documents and their journal entries
+
+Each document is saved, stock is moved, payments are recorded and one journal entry is posted, all in a single database transaction.
+
+| Document | Journal entry |
+|---|---|
+| Sale | Dr Cash / Bank (paid), Dr Accounts Receivable (unpaid, tagged to the customer); Cr Sales Revenue (net of discounts), Cr Sales Tax Payable; Dr Cost of Goods Sold, Cr Inventory |
+| Sales return | Dr Sales Returns, Dr Sales Tax Payable; Cr Accounts Receivable (amount credited against the invoice) and/or Cr Cash / Bank (refund); Dr Inventory, Cr Cost of Goods Sold for restocked items |
+| Customer payment | Dr Cash / Bank; Cr Accounts Receivable (tagged) |
+| Purchase received | Dr Inventory (landed cost), Dr Sales Tax Recoverable; Cr Accounts Payable (tagged to the supplier) |
+| Supplier payment | Dr Accounts Payable (tagged); Cr Cash / Bank |
+| Purchase return | Dr Accounts Payable (credited) and/or Dr Cash / Bank (refund); Cr Inventory, Cr Sales Tax Recoverable |
+| Adjustment in / opening stock | Dr Inventory; Cr Inventory Adjustments / Owner's Capital |
+| Adjustment out / damaged | Dr Inventory Adjustments and Damages; Cr Inventory |
+
+**Returns and unpaid balances:** a return first reduces whatever is still owed on that invoice or purchase, and only the rest is refunded in cash or to the bank. This stops a customer being refunded cash for goods they never paid for.
+
+**Credit rules:** a sale can leave an unpaid balance only for a registered customer, and only up to their credit limit (current balance plus this sale). Walk-in sales must be paid in full.
 
 ## Security
 

@@ -1,0 +1,87 @@
+@model PosAccounting.Domain.Entities.Purchase
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = $"Purchase {Model.PurchaseNumber}";
+    var returns = (List<PosAccounting.Domain.Entities.PurchaseReturn>)ViewBag.Returns;
+    var payments = (List<PosAccounting.Domain.Entities.Payment>)ViewBag.Payments;
+    var canManage = await PermissionService.HasAsync(User, Permissions.PurchasesManage);
+    var received = Model.Status == PurchaseStatus.Received;
+}
+<div class="d-flex gap-2 mb-3 flex-wrap align-items-center">
+    <a asp-action="Index" class="btn btn-link px-0"><i class="bi bi-arrow-left"></i> Purchases</a>
+    <a asp-action="Print" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-secondary ms-auto"><i class="bi bi-printer me-1"></i>Print</a>
+    @if (canManage && Model.Status == PurchaseStatus.Ordered)
+    {
+        <form asp-action="Receive" asp-route-id="@Model.Id" method="post" class="d-flex gap-2" data-confirm="Receive all items into stock?">
+            <input type="date" name="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+            <button class="btn btn-success text-nowrap"><i class="bi bi-box-arrow-in-down me-1"></i>Receive goods</button>
+        </form>
+        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Cancel this order?"><button class="btn btn-outline-danger">Cancel order</button></form>
+    }
+    @if (canManage && received)
+    {
+        @if (Model.BalanceDue > 0) { <a asp-controller="Suppliers" asp-action="Pay" asp-route-id="@Model.SupplierId" asp-route-purchaseId="@Model.Id" class="btn btn-primary"><i class="bi bi-cash me-1"></i>Pay supplier</a> }
+        @if (Model.Items.Any(i => i.ReturnedQuantity < i.ReceivedQuantity)) { <a asp-action="Return" asp-route-id="@Model.Id" class="btn btn-outline-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Return to supplier</a> }
+    }
+</div>
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card"><div class="table-responsive">
+            <table class="table mb-0">
+                <thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Unit cost</th><th class="num">Discount</th><th class="num">Tax</th><th class="num">Total</th><th class="num">Landed cost</th><th class="num">Returned</th></tr></thead>
+                <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr><td>@i.Product?.Name</td><td class="num">@i.Quantity.ToString("0.###")</td><td class="num">@i.UnitCost.ToString("N2")</td><td class="num">@i.DiscountAmount.Amount()</td>
+                        <td class="num">@i.TaxAmount.ToString("N2") <small class="text-secondary">@i.TaxRate.ToString("0.##")%</small></td><td class="num">@i.LineTotal.ToString("N2")</td>
+                        <td class="num text-secondary">@i.LandedUnitCost.ToString("N2")</td><td class="num">@(i.ReturnedQuantity == 0 ? "" : i.ReturnedQuantity.ToString("0.###"))</td></tr>
+                }
+                </tbody>
+                <tfoot class="small">
+                    <tr><td colspan="5" class="text-end">Subtotal</td><td class="num">@Model.SubTotal.ToString("N2")</td><td colspan="2"></td></tr>
+                    <tr><td colspan="5" class="text-end">Discounts</td><td class="num">-@((Model.Items.Sum(i => i.DiscountAmount) + Model.DiscountAmount).ToString("N2"))</td><td colspan="2"></td></tr>
+                    <tr><td colspan="5" class="text-end">Shipping</td><td class="num">@Model.ShippingCost.ToString("N2")</td><td colspan="2"></td></tr>
+                    <tr><td colspan="5" class="text-end">Tax</td><td class="num">@Model.TaxAmount.ToString("N2")</td><td colspan="2"></td></tr>
+                    <tr class="fw-semibold fs-6"><td colspan="5" class="text-end">Total</td><td class="num">@Model.GrandTotal.ToString("N2")</td><td colspan="2"></td></tr>
+                </tfoot>
+            </table>
+        </div></div>
+        @if (returns.Count > 0)
+        {
+            <div class="card mt-3"><div class="card-header">Returns to supplier</div><div class="table-responsive">
+                <table class="table table-sm mb-0"><thead><tr><th>Return</th><th>Date</th><th>Items</th><th>Reason</th><th class="num">Value</th><th class="num">Credited</th><th class="num">Refund due</th><th>Journal</th></tr></thead><tbody>
+                @foreach (var r in returns)
+                {
+                    <tr><td>@r.ReturnNumber</td><td>@r.ReturnDate.ToString("dd MMM yyyy")</td><td class="small">@string.Join(", ", r.Items.Select(i => $"{i.Quantity:0.###} × {i.Product?.Name}"))</td>
+                        <td>@r.Reason</td><td class="num">@r.TotalAmount.ToString("N2")</td><td class="num">@r.CreditedAmount.Amount()</td><td class="num">@r.RefundReceived.Amount()</td><td><code>@r.JournalEntry?.EntryNumber</code></td></tr>
+                }
+                </tbody></table>
+            </div></div>
+        }
+    </div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body small"><dl class="row mb-0">
+            <dt class="col-5">Supplier</dt><dd class="col-7"><a asp-controller="Suppliers" asp-action="Details" asp-route-id="@Model.SupplierId">@Model.Supplier?.Name</a></dd>
+            <dt class="col-5">Order date</dt><dd class="col-7">@Model.OrderDate.ToString("dd MMM yyyy")</dd>
+            <dt class="col-5">Received</dt><dd class="col-7">@(Model.ReceivedDate?.ToString("dd MMM yyyy") ?? "-")</dd>
+            <dt class="col-5">Due date</dt><dd class="col-7">@(Model.DueDate?.ToString("dd MMM yyyy") ?? "-")</dd>
+            <dt class="col-5">Supplier invoice</dt><dd class="col-7">@Model.SupplierInvoiceNumber</dd>
+            <dt class="col-5">Warehouse</dt><dd class="col-7">@Model.Warehouse?.Name</dd>
+            <dt class="col-5">Status</dt><dd class="col-7">@Model.Status</dd>
+            @if (received)
+            {
+                <dt class="col-5">Paid</dt><dd class="col-7">@Model.PaidAmount.ToString("N2")</dd>
+                @if (Model.ReturnCreditAmount > 0) { <dt class="col-5">Return credits</dt><dd class="col-7">@Model.ReturnCreditAmount.ToString("N2")</dd> }
+                <dt class="col-5">Balance owing</dt><dd class="col-7 fw-semibold @(Model.BalanceDue > 0 ? "text-danger" : "")">@Model.BalanceDue.ToString("N2")</dd>
+                <dt class="col-5">Journal entry</dt><dd class="col-7"><code>@Model.JournalEntry?.EntryNumber</code></dd>
+            }
+            @if (Model.Notes is not null) { <dt class="col-5">Notes</dt><dd class="col-7">@Model.Notes</dd> }
+        </dl></div></div>
+        <div class="card mt-3"><div class="card-header">Payments</div>
+            <ul class="list-group list-group-flush small">
+                @if (payments.Count == 0) { <li class="list-group-item text-secondary">No payments recorded against this purchase.</li> }
+                @foreach (var p in payments) { <li class="list-group-item d-flex"><span>@p.PaymentNumber · @p.PaymentDate.ToString("dd MMM yyyy") · @p.Account?.Name</span><span class="ms-auto">@p.Amount.ToString("N2")</span></li> }
+            </ul>
+        </div>
+    </div>
+</div>

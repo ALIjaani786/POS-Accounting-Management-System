@@ -1,0 +1,65 @@
+@model PosAccounting.Domain.Entities.Sale
+@{
+    Layout = null;
+    var s = (PosAccounting.Domain.Entities.BusinessSettings)ViewBag.Settings;
+}
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" /><title>Invoice @Model.InvoiceNumber</title>
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<style>
+    @@page { size: A4; margin: 15mm; }
+    body { font-size: 13px; } .table td, .table th { padding: .35rem .5rem; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    @@media print { .noprint { display: none; } }
+</style></head>
+<body class="p-4">
+    <div class="noprint mb-3 text-end"><button class="btn btn-primary btn-sm" onclick="window.print()">Print / Save as PDF</button></div>
+    <div class="d-flex justify-content-between mb-4">
+        <div>
+            <h3 class="mb-1">@s.BusinessName</h3>
+            <div>@s.Address</div><div>@s.Phone @(s.Email is null ? "" : "· " + s.Email)</div>
+            @if (s.TaxNumber is not null) { <div>NTN/STRN: @s.TaxNumber</div> }
+        </div>
+        <div class="text-end">
+            <h2 class="text-uppercase text-secondary mb-1">Sales tax invoice</h2>
+            <div><strong>@Model.InvoiceNumber</strong></div>
+            <div>@Model.SaleDate.ToString("dd MMMM yyyy")</div>
+            <div>Status: @Model.PaymentStatus</div>
+        </div>
+    </div>
+    <div class="mb-4">
+        <div class="text-secondary small text-uppercase">Bill to</div>
+        @if (Model.Customer is { IsWalkIn: false } c)
+        {
+            <div class="fw-semibold">@c.Name</div><div>@c.Address @c.City</div><div>@c.Phone</div>
+            @if (c.TaxNumber is not null) { <div>NTN/STRN: @c.TaxNumber</div> }
+        }
+        else { <div>Walk-in customer</div> }
+    </div>
+    <table class="table table-bordered">
+        <thead class="table-light"><tr><th>#</th><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Discount</th><th class="num">Tax %</th><th class="num">Tax</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+        @{ var n = 1; }
+        @foreach (var i in Model.Items)
+        {
+            <tr><td>@(n++)</td><td>@i.ProductName</td><td class="num">@i.Quantity.ToString("0.###")</td><td class="num">@i.UnitPrice.ToString("N2")</td>
+                <td class="num">@((i.DiscountAmount + i.InvoiceDiscountShare).ToString("N2"))</td><td class="num">@i.TaxRate.ToString("0.##")</td>
+                <td class="num">@i.TaxAmount.ToString("N2")</td><td class="num">@i.LineTotal.ToString("N2")</td></tr>
+        }
+        </tbody>
+    </table>
+    <div class="row justify-content-end">
+        <div class="col-5">
+            <table class="table table-sm">
+                <tr><td>Subtotal</td><td class="num">@Model.SubTotal.ToString("N2")</td></tr>
+                <tr><td>Discounts</td><td class="num">-@((Model.ItemDiscountTotal + Model.InvoiceDiscount).ToString("N2"))</td></tr>
+                <tr><td>Sales tax</td><td class="num">@Model.TaxAmount.ToString("N2")</td></tr>
+                <tr class="fw-bold fs-5"><td>Total (@s.CurrencyCode)</td><td class="num">@Model.GrandTotal.ToString("N2")</td></tr>
+                <tr><td>Paid</td><td class="num">@Model.PaidAmount.ToString("N2")</td></tr>
+                @if (Model.ReturnCreditAmount > 0) { <tr><td>Returns credited</td><td class="num">-@Model.ReturnCreditAmount.ToString("N2")</td></tr> }
+                <tr class="fw-semibold"><td>Balance due</td><td class="num">@Model.BalanceDue.ToString("N2")</td></tr>
+            </table>
+        </div>
+    </div>
+    @if (s.ReceiptFooter is not null) { <p class="text-center text-secondary mt-4">@s.ReceiptFooter</p> }
+</body></html>
