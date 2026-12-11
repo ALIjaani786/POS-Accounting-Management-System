@@ -16,17 +16,17 @@ A point of sale and double-entry accounting system for retail, built with **ASP.
 You need:
 
 * [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (included with Visual Studio 2026)
-* SQL Server 2019 or newer. The free **SQL Server Express** edition is fine.
+* SQL Server 2016 or newer (2019 or later recommended). The free **SQL Server Express** edition is fine.
 * SQL Server Management Studio (SSMS), optional, to look at the database.
 
 1. Clone the repository and open `PosAccounting.sln` in Visual Studio, or use the command line.
-2. Check the connection string in `src/PosAccounting.Web/appsettings.json`. The default works with a local SQL Server Express instance using Windows authentication:
+2. Check the connection string in `src/PosAccounting.Web/appsettings.json`. The default works with the default SQL Server instance on the same PC using Windows authentication:
 
    ```json
-   "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=PosAccountingDb;Trusted_Connection=True;TrustServerCertificate=True"
+   "DefaultConnection": "Server=localhost;Database=PosAccountingDb;Trusted_Connection=True;TrustServerCertificate=True"
    ```
 
-   For the full SQL Server edition use `Server=localhost`. For SQL authentication use `User Id=...;Password=...` instead of `Trusted_Connection=True`.
+   For a named instance such as SQL Server Express use `Server=localhost\\SQLEXPRESS`. The SQL Server version must be 2016 or newer. For SQL authentication use `User Id=...;Password=...` instead of `Trusted_Connection=True`.
 3. Run the web project.
 
    **In Visual Studio:** in Solution Explorer, right-click **PosAccounting.Web** and choose **Set as Startup Project**, then press **F5**. (The other projects are class libraries and can't be started on their own. If Visual Studio says "A project with an Output Type of Class Library cannot be started directly", a library project is set as the startup project.)

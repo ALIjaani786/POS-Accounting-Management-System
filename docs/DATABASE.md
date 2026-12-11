@@ -15,10 +15,10 @@ Dependencies point inwards only: Web → Infrastructure → Application → Doma
 
 ## Connecting to SQL Server
 
-The connection string is `ConnectionStrings:DefaultConnection` in `src/PosAccounting.Web/appsettings.json`. The default value is for a local SQL Server Express with Windows login:
+The connection string is `ConnectionStrings:DefaultConnection` in `src/PosAccounting.Web/appsettings.json`. The default value is for the default SQL Server instance on the same PC with Windows login:
 
 ```
-Server=localhost\SQLEXPRESS;Database=PosAccountingDb;Trusted_Connection=True;TrustServerCertificate=True
+Server=localhost;Database=PosAccountingDb;Trusted_Connection=True;TrustServerCertificate=True
 ```
 
 For a SQL login, use `Server=...;Database=PosAccountingDb;User Id=...;Password=...;TrustServerCertificate=True`. To keep the password out of the file, set the environment variable `ConnectionStrings__DefaultConnection` instead.
