@@ -108,6 +108,20 @@ public class JournalPostingTests
     }
 
     [Fact]
+    public async Task Current_year_profit_cannot_be_posted_to()
+    {
+        var (svc, db, scope) = await Resolve();
+        await using var __ = scope;
+        var req = new JournalEntryRequest(Today, "Profit", new[]
+        {
+            new JournalLineRequest(await Acc(svc, SystemAccounts.Cash), 10, 0),
+            new JournalLineRequest(await Acc(svc, SystemAccounts.CurrentYearProfit), 0, 10),
+        });
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => svc.PostAsync(req));
+        Assert.Contains("cannot be posted to", ex.Message);
+    }
+
+    [Fact]
     public async Task Posting_outside_an_open_period_is_rejected()
     {
         var (svc, db, scope) = await Resolve();

@@ -15,6 +15,10 @@ builder.Services.AddMemoryCache();
 // fetch() calls send the anti-forgery token in this header.
 builder.Services.AddAntiforgery(o => o.HeaderName = "RequestVerificationToken");
 
+// Health check: /health answers "Healthy" only when SQL Server is reachable with the
+// configured connection string. It reports no details, so it is safe to leave public.
+builder.Services.AddHealthChecks().AddDbContextCheck<PosAccounting.Infrastructure.Persistence.AppDbContext>("database");
+
 // Authorisation: every page needs a signed-in user unless marked [AllowAnonymous];
 // individual modules add [HasPermission(...)] on top.
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
@@ -71,6 +75,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

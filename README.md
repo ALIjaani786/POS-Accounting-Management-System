@@ -94,5 +94,6 @@ dotnet test
 ## Further documentation
 
 * [Architecture and accounting rules](docs/ARCHITECTURE.md)
+* [Database design, relationships and statement calculations](docs/DATABASE.md)
 * [Database backup and recovery](docs/BACKUP_AND_RECOVERY.md)
 * [Testing](docs/TESTING.md)

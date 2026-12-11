@@ -215,7 +215,7 @@ public class JournalPostingService : IJournalPostingService
 
         var ids = lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await _db.Accounts.Where(a => ids.Contains(a.Id))
-            .Select(a => new { a.Id, a.Code, a.Name, a.IsGroup, a.IsActive }).ToListAsync(ct);
+            .Select(a => new { a.Id, a.Code, a.Name, a.IsGroup, a.IsActive, a.SubType }).ToListAsync(ct);
         foreach (var id in ids)
         {
             var a = accounts.FirstOrDefault(x => x.Id == id)
@@ -224,6 +224,10 @@ public class JournalPostingService : IJournalPostingService
                 throw new BusinessRuleException($"{a.Code} {a.Name} is a group account. Post to one of its sub-accounts instead.");
             if (!a.IsActive)
                 throw new BusinessRuleException($"{a.Code} {a.Name} is inactive.");
+            // Current Year Profit is never posted to: the Balance Sheet works it out from the
+            // revenue and expense accounts, so a posting here would count the profit twice.
+            if (a.SubType == AccountSubType.CurrentYearProfit)
+                throw new BusinessRuleException($"{a.Code} {a.Name} is calculated from revenue and expenses and cannot be posted to. Use Retained Earnings for prior-year adjustments.");
         }
 
         var period = await _db.AccountingPeriods.Include(p => p.FiscalYear)
