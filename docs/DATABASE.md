@@ -113,7 +113,7 @@ All statements read only **posted** lines (status Posted or Reversed. A reversed
 * **Trial Balance.** For each account up to the chosen date: sum of debits and sum of credits. Total debits must equal total credits.
 * **Profit and Loss.** Revenue accounts (credit minus debit; Sales Returns reduce revenue) less cost of sales and expense accounts (debit minus credit), for any date range. Each line is grouped by `SubType`.
 * **Balance Sheet** at a date:
-  * Assets = asset accounts, debit minus credit. Accumulated depreciation (a contra asset) shows as a deduction.
+  * Assets = asset accounts, debit minus credit. Accumulated depreciation (a contra asset) shows as a deduction. A cash or bank account with a credit balance moves to liabilities as **Bank overdraft**.
   * Liabilities = liability accounts, credit minus debit.
   * Equity = capital, plus retained earnings, minus drawings (each from its own account), **plus** profit not yet closed. That profit is all revenue minus all expenses up to the date. The part inside the current fiscal year is shown as **Current Year Profit**. Anything older that hasn't been closed to Retained Earnings yet is added to Retained Earnings.
   * Check: Assets = Liabilities + Equity. Because every posted entry balances, this always holds. The statement still checks it, and lists any account whose balance has the wrong sign so it can be investigated.
@@ -142,7 +142,7 @@ Also checked on the same data:
 
 ## Outstanding points
 
-1. **Bank balance below zero.** The bank account can be paid out of below zero. The test data shows Bank at −7,000, from a supplier payment made before any deposit. Either block payments that exceed the balance, or allow them and show a negative bank balance as "Bank overdraft" under current liabilities. The second option is the usual accounting treatment.
+1. **Bank balance below zero (decided).** Payments from a bank account may take it below zero, which is what the app does today. On the Balance Sheet, a bank or cash account with a credit balance is shown as **Bank overdraft** under current liabilities rather than as a negative asset. This will be built with the statements in the next milestone.
 2. **Rounding on stock value.** Average cost is kept to 4 decimals and the books to 2, so stock × average cost can differ from the Inventory account by under one paisa per product. The Balance Sheet uses the Inventory account, and the reconciliation report will allow a difference of up to 0.01 per product.
 3. **Depreciation.** The spec has no fixed-asset register, so depreciation is posted with a manual journal (Dr Depreciation Expense, Cr Accumulated Depreciation).
 4. **Statement screens.** The tables and the calculation rules above are in place. The Trial Balance, P&L, Balance Sheet and Cash Flow screens, and expenses and payroll, are the next milestone.
