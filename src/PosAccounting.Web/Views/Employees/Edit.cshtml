@@ -1,0 +1,30 @@
+@model EmployeeForm
+@{ ViewData["Title"] = Model.Id is null ? "New employee" : "Edit " + Model.FullName; }
+<form asp-action="Save" method="post" class="card card-body" style="max-width:960px">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <h2 class="h6 text-secondary">Personal details</h2>
+    <div class="row g-3 mb-3">
+        <div class="col-md-3"><label asp-for="Code" class="form-label"></label><input asp-for="Code" class="form-control" placeholder="Automatic" /><span asp-validation-for="Code" class="text-danger small"></span></div>
+        <div class="col-md-5"><label asp-for="FullName" class="form-label"></label><input asp-for="FullName" class="form-control" autofocus /><span asp-validation-for="FullName" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="NationalId" class="form-label"></label><input asp-for="NationalId" class="form-control" placeholder="35202-1234567-1" /><span asp-validation-for="NationalId" class="text-danger small"></span></div>
+        <div class="col-md-4"><label asp-for="Designation" class="form-label"></label><input asp-for="Designation" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Department" class="form-label"></label><input asp-for="Department" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+        <div class="col-md-6"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+        <div class="col-md-3"><label asp-for="JoinDate" class="form-label"></label><input asp-for="JoinDate" type="date" class="form-control" /></div>
+        <div class="col-md-3"><label asp-for="LeaveDate" class="form-label"></label><input asp-for="LeaveDate" type="date" class="form-control" /><span asp-validation-for="LeaveDate" class="text-danger small"></span></div>
+    </div>
+    <h2 class="h6 text-secondary">Salary</h2>
+    <div class="row g-3">
+        <div class="col-md-3"><label asp-for="BasicSalary" class="form-label"></label><input asp-for="BasicSalary" type="number" step="0.01" min="0" class="form-control text-end" /></div>
+        <div class="col-md-3"><label asp-for="Allowances" class="form-label"></label><input asp-for="Allowances" type="number" step="0.01" min="0" class="form-control text-end" /></div>
+        <div class="col-md-3"><label asp-for="FixedDeductions" class="form-label"></label><input asp-for="FixedDeductions" type="number" step="0.01" min="0" class="form-control text-end" /></div>
+        <div class="col-md-3"><label asp-for="OvertimeRatePerHour" class="form-label"></label><input asp-for="OvertimeRatePerHour" type="number" step="0.01" min="0" class="form-control text-end" /></div>
+        <div class="col-md-6"><label asp-for="BankAccountNumber" class="form-label"></label><input asp-for="BankAccountNumber" class="form-control" /></div>
+        <div class="col-md-6 form-check mt-4 ps-5"><input asp-for="IsActive" class="form-check-input" /><label asp-for="IsActive" class="form-check-label"></label></div>
+    </div>
+    <div class="d-flex gap-2 mt-3"><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a><button class="btn btn-primary ms-auto">Save</button></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

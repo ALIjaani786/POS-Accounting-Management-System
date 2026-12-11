@@ -8,7 +8,13 @@
 {
     <div class="card mb-3">
         <div class="card-header d-flex">@fy.Name <span class="text-secondary ms-2 fw-normal">@fy.StartDate.ToString("dd MMM yyyy") to @fy.EndDate.ToString("dd MMM yyyy")</span>
-            @if (fy.IsClosed) { <span class="badge bg-secondary ms-auto">Closed</span> }</div>
+            @if (fy.IsClosed) { <span class="badge bg-secondary ms-auto">Closed</span> }
+            else if (fy.EndDate < DateOnly.FromDateTime(DateTime.Today))
+            {
+                <form asp-action="CloseFiscalYear" asp-route-id="@fy.Id" method="post" class="ms-auto"
+                      data-confirm="Close @fy.Name? This posts the closing entry, moves the year's profit to Retained Earnings and locks all its periods. It cannot be undone.">
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-lock me-1"></i>Close fiscal year</button></form>
+            }</div>
         <div class="card-body d-flex flex-wrap gap-2">
             @foreach (var p in fy.Periods.OrderBy(p => p.StartDate))
             {

@@ -1,0 +1,40 @@
+@model PosAccounting.Domain.Entities.PayrollDetail
+@{
+    Layout = null;
+    var s = (PosAccounting.Domain.Entities.BusinessSettings)ViewBag.Business;
+    var e = Model.Employee!; var run = Model.PayrollRun!;
+    var month = new DateTime(run.Year, run.Month, 1).ToString("MMMM yyyy");
+}
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" /><title>Payslip @e.FullName @month</title>
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<style>
+    @@page { size: A4; margin: 15mm; }
+    body { font-size: 13px; } .num { text-align: right; font-variant-numeric: tabular-nums; }
+    @@media print { .noprint { display: none; } }
+</style></head>
+<body class="p-4">
+    <div class="noprint mb-3 text-end"><button class="btn btn-primary btn-sm" onclick="window.print()">Print / Save as PDF</button></div>
+    <div class="d-flex justify-content-between mb-4">
+        <div><h3 class="mb-1">@s.BusinessName</h3><div>@s.Address</div><div>@s.Phone</div></div>
+        <div class="text-end"><h2 class="text-uppercase text-secondary mb-1">Payslip</h2><div><strong>@month</strong></div><div>@run.PayrollNumber · @run.Status</div></div>
+    </div>
+    <table class="table table-sm mb-4">
+        <tr><th style="width:25%">Employee</th><td>@e.FullName (@e.Code)</td><th style="width:20%">Designation</th><td>@e.Designation</td></tr>
+        <tr><th>CNIC / ID</th><td>@e.NationalId</td><th>Bank account</th><td>@e.BankAccountNumber</td></tr>
+        <tr><th>Days worked</th><td>@Model.DaysPresent</td><th>Days absent</th><td>@Model.DaysAbsent</td></tr>
+    </table>
+    <div class="row">
+        <div class="col-6"><table class="table table-sm"><thead><tr><th>Earnings</th><th class="num">Amount</th></tr></thead><tbody>
+            <tr><td>Basic salary</td><td class="num">@Model.BasicSalary.ToString("N2")</td></tr>
+            <tr><td>Allowances</td><td class="num">@Model.Allowances.ToString("N2")</td></tr>
+            <tr><td>Overtime (@Model.OvertimeHours.ToString("0.##") h)</td><td class="num">@Model.OvertimeAmount.ToString("N2")</td></tr>
+            <tr class="fw-bold"><td>Gross pay</td><td class="num">@Model.GrossPay.ToString("N2")</td></tr></tbody></table></div>
+        <div class="col-6"><table class="table table-sm"><thead><tr><th>Deductions</th><th class="num">Amount</th></tr></thead><tbody>
+            <tr><td>Deductions</td><td class="num">@Model.Deductions.ToString("N2")</td></tr>
+            <tr class="fw-bold"><td>Total deductions</td><td class="num">@Model.Deductions.ToString("N2")</td></tr></tbody></table></div>
+    </div>
+    <div class="border rounded p-3 d-flex justify-content-between fs-5"><strong>Net pay</strong><strong>@s.CurrencySymbol @Model.NetPay.ToString("N2")</strong></div>
+    @if (Model.Notes is not null) { <p class="mt-3 text-secondary">Notes: @Model.Notes</p> }
+    <div class="d-flex justify-content-between mt-5 pt-5"><div class="border-top pt-1" style="width:40%">Employee signature</div><div class="border-top pt-1 text-end" style="width:40%">Authorised signature</div></div>
+</body></html>

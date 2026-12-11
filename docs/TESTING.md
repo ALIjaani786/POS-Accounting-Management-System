@@ -53,6 +53,28 @@ The operations tests run in their own database, so the ledger-wide checks only s
 
 To check connectivity on a running app, open `/health`. It returns `Healthy` when SQL Server is reachable and `Unhealthy` (HTTP 503) when it is not.
 
+### Milestones 3 and 4 (9 more tests, 73 in total)
+
+`AccountingTests` runs in its own database.
+
+| Area | What is checked |
+|---|---|
+| Statements | P&L net profit equals revenue less expenses, with a comparative period; Trial Balance totals match; Balance Sheet balances; Cash Flow opening + net change = closing |
+| Overdraft | A bank account with a credit balance appears as Bank overdraft under liabilities, not as a negative asset, and the sheet still balances |
+| Ledger | Running balance ends at the account's ledger balance |
+| Expenses | Drafts don't touch the ledger; posting debits the category account; cancelling reverses the entry; only cash or bank can pay |
+| Payroll | 3 absent days and a half day prorate the basic salary; overtime = hours × rate; processing posts gross and net; paying clears the employee's balance; a month can't be generated twice |
+| Year-end close | Profit moves to Retained Earnings, the year locks, posting into it is refused, and the closed year's P&L still shows its profit |
+| Reports and charts | All 16 reports run and every row has one cell per column; the dashboard has 12 months and 30 days of data |
+
+## Manual checks for milestones 3 and 4
+
+1. **Journal entry:** Journal Entries > New. Dr Cash in Hand 5,000, Cr Owner's Capital 5,000, then Save and post. Reverse it from its page and check both entries in the General Ledger.
+2. **Expense:** Expenses > Record expense, with an attachment and "Post now" ticked. The expense account in the Trial Balance goes up by the amount. Cancel it and it goes back.
+3. **Payroll:** add an employee, mark a day absent in Attendance, then Payroll > Generate for the month. Check the prorated salary, Process, Pay, and open the payslip.
+4. **Statements:** open each statement, tick Compare, click an account to drill into its ledger, and export to PDF, Excel and CSV.
+5. **Reports:** run each report for the last 30 days and export one to each format.
+
 ## Manual checks for milestone 2
 
 1. **Products:** create a product with a barcode and an opening stock of 10. The Inventory screen shows it, and the Chart of Accounts shows Inventory and Owner's Capital increased by the same value.

@@ -57,7 +57,7 @@ All four apply cleanly to an empty database, and the model has no changes outsid
 | Security | `Users`, `Roles`, `UserRoles`, `UserClaims`, `UserLogins`, `UserTokens`, `RoleClaims` (ASP.NET Core Identity), `Permissions`, `RolePermissions` |
 | System | `BusinessSettings`, `DocumentSequences` (gap-free invoice and voucher numbers), `AuditLogs` |
 
-The expense and payroll tables already exist. Their screens and posting logic are built in the next milestone.
+Expenses and payroll post through the same journal gateway. See ARCHITECTURE.md for their entries.
 
 ## Accounting relationships
 
@@ -142,7 +142,7 @@ Also checked on the same data:
 
 ## Outstanding points
 
-1. **Bank balance below zero (decided).** Payments from a bank account may take it below zero, which is what the app does today. On the Balance Sheet, a bank or cash account with a credit balance is shown as **Bank overdraft** under current liabilities rather than as a negative asset. This will be built with the statements in the next milestone.
+1. **Bank balance below zero (decided).** Payments from a bank account may take it below zero, which is what the app does today. On the Balance Sheet, a bank or cash account with a credit balance is shown as **Bank overdraft** under current liabilities rather than as a negative asset. Cash in hand below zero is shown as **Cash overdrawn** with a warning under the statement, because physical cash can't really be negative and it usually means a missing receipt.
 2. **Rounding on stock value.** Average cost is kept to 4 decimals and the books to 2, so stock × average cost can differ from the Inventory account by under one paisa per product. The Balance Sheet uses the Inventory account, and the reconciliation report will allow a difference of up to 0.01 per product.
 3. **Depreciation.** The spec has no fixed-asset register, so depreciation is posted with a manual journal (Dr Depreciation Expense, Cr Accumulated Depreciation).
-4. **Statement screens.** The tables and the calculation rules above are in place. The Trial Balance, P&L, Balance Sheet and Cash Flow screens, and expenses and payroll, are the next milestone.
+4. **Year-end closing.** Settings > Fiscal Years > Close year posts one closing entry on the last day that moves every revenue and expense balance to Retained Earnings, then locks the year. Earlier years must be closed first and no draft or pending journals may remain. The P&L leaves the closing entry out, so a closed year still shows its real profit.

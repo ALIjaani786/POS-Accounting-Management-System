@@ -87,4 +87,47 @@ public class DashboardService : IDashboardService
             .Take(count)
             .Select(p => new LowStockItem(p.Id, p.Name, p.Sku, p.Qty, p.MinimumStockLevel))
             .ToListAsync(ct);
+
+    public async Task<DashboardCharts> GetChartsAsync(DateOnly asOf, CancellationToken ct = default)
+    {
+        var firstMonth = new DateOnly(asOf.Year, asOf.Month, 1).AddMonths(-11);
+        var startDt = firstMonth.ToDateTime(TimeOnly.MinValue);
+        var endDt = asOf.AddDays(1).ToDateTime(TimeOnly.MinValue);
+
+        var sales = await _db.Sales.AsNoTracking().Where(s => s.Status != SaleStatus.Void && s.SaleDate >= startDt && s.SaleDate < endDt)
+            .GroupBy(s => new { s.SaleDate.Year, s.SaleDate.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Net = g.Sum(s => s.GrandTotal - s.TaxAmount) }).ToListAsync(ct);
+        var purchases = await _db.Purchases.AsNoTracking()
+            .Where(p => p.Status != PurchaseStatus.Cancelled && p.Status != PurchaseStatus.Draft && p.OrderDate >= firstMonth && p.OrderDate <= asOf)
+            .GroupBy(p => new { p.OrderDate.Year, p.OrderDate.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(p => p.GrandTotal - p.TaxAmount) }).ToListAsync(ct);
+        // Profit per month = revenue minus expenses from posted journal lines (closing entries excluded).
+        var profit = await PostedLines(firstMonth, asOf)
+            .Where(l => (l.Account!.Type == AccountType.Revenue || l.Account.Type == AccountType.Expense) && l.JournalEntry!.SourceType != JournalSourceType.YearEndClosing)
+            .GroupBy(l => new { l.JournalEntry!.EntryDate.Year, l.JournalEntry.EntryDate.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Profit = g.Sum(l => l.Credit - l.Debit) }).ToListAsync(ct);
+
+        var months = Enumerable.Range(0, 12).Select(i => firstMonth.AddMonths(i)).Select(m => new MonthPoint(
+            m.ToString("MMM yy"),
+            sales.Where(x => x.Year == m.Year && x.Month == m.Month).Sum(x => x.Net),
+            purchases.Where(x => x.Year == m.Year && x.Month == m.Month).Sum(x => x.Total),
+            profit.Where(x => x.Year == m.Year && x.Month == m.Month).Sum(x => x.Profit))).ToList();
+
+        var dayStart = asOf.AddDays(-29);
+        var dayStartDt = dayStart.ToDateTime(TimeOnly.MinValue);
+        var daily = await _db.Sales.AsNoTracking().Where(s => s.Status != SaleStatus.Void && s.SaleDate >= dayStartDt && s.SaleDate < endDt)
+            .GroupBy(s => s.SaleDate.Date).Select(g => new { Day = g.Key, Net = g.Sum(s => s.GrandTotal - s.TaxAmount) }).ToListAsync(ct);
+        var days = Enumerable.Range(0, 30).Select(i => dayStart.AddDays(i))
+            .Select(d => new DayPoint(d, daily.Where(x => DateOnly.FromDateTime(x.Day) == d).Sum(x => x.Net))).ToList();
+
+        var monthStartDt = new DateOnly(asOf.Year, asOf.Month, 1).ToDateTime(TimeOnly.MinValue);
+        var items = _db.SaleItems.AsNoTracking().Where(i => i.Sale!.Status != SaleStatus.Void && i.Sale.SaleDate >= monthStartDt && i.Sale.SaleDate < endDt);
+        var byCategory = await items.GroupBy(i => i.Product!.Category!.Name)
+            .Select(g => new { g.Key, Amount = g.Sum(i => i.LineTotal - i.TaxAmount) }).OrderByDescending(x => x.Amount).Take(6)
+            .Select(x => new NamedAmount(x.Key, x.Amount)).ToListAsync(ct);
+        var top = await items.GroupBy(i => i.Product!.Name)
+            .Select(g => new { g.Key, Amount = g.Sum(i => i.LineTotal - i.TaxAmount) }).OrderByDescending(x => x.Amount).Take(5)
+            .Select(x => new NamedAmount(x.Key, x.Amount)).ToListAsync(ct);
+        return new DashboardCharts(months, days, byCategory, top);
+    }
 }

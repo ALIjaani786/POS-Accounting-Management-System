@@ -1,0 +1,76 @@
+@model PosAccounting.Domain.Entities.JournalEntry
+@{
+    ViewData["Title"] = "Journal " + Model.EntryNumber;
+    bool canCreate = ViewBag.CanCreate, canApprove = ViewBag.CanApprove, requireApproval = ViewBag.RequireApproval;
+    var manual = Model.SourceType == JournalSourceType.Manual;
+    var editable = manual && Model.Status is JournalStatus.Draft or JournalStatus.Rejected;
+    var lines = Model.Lines.OrderBy(l => l.LineOrder).ToList();
+}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>All entries</a>
+    @if (ViewBag.SourceLink is string src) { <a href="@src" class="btn btn-outline-secondary"><i class="bi bi-box-arrow-up-right me-1"></i>Open source document</a> }
+    <div class="ms-auto d-flex flex-wrap gap-2">
+        @if (editable && canCreate)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+            <form asp-action="Submit" asp-route-id="@Model.Id" method="post"><button class="btn btn-outline-primary">Submit for approval</button></form>
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete this draft?"><button class="btn btn-outline-danger">Delete draft</button></form>
+        }
+        @if (canApprove && (Model.Status == JournalStatus.PendingApproval || (Model.Status == JournalStatus.Draft && manual)))
+        {
+            <form asp-action="Approve" asp-route-id="@Model.Id" method="post" data-confirm="Post this entry to the ledger? Posted entries cannot be edited."><button class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>Approve and post</button></form>
+        }
+        @if (canApprove && Model.Status == JournalStatus.PendingApproval)
+        {
+            <button class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#rejectBox">Reject</button>
+        }
+        @if (canApprove && Model.Status == JournalStatus.Posted && Model.SourceType != JournalSourceType.YearEndClosing)
+        {
+            <button class="btn btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#reverseBox"><i class="bi bi-arrow-counterclockwise me-1"></i>Reverse</button>
+        }
+    </div>
+</div>
+<div class="collapse mb-3" id="rejectBox"><form asp-action="Reject" asp-route-id="@Model.Id" method="post" class="card card-body d-flex flex-row gap-2">
+    <input name="reason" class="form-control" placeholder="Reason for rejecting" required /><button class="btn btn-danger">Reject</button></form></div>
+<div class="collapse mb-3" id="reverseBox"><form asp-action="Reverse" asp-route-id="@Model.Id" method="post" class="card card-body">
+    <p class="small text-secondary mb-2">A reversal posts a new entry with every debit and credit swapped. The original stays in the ledger, marked as reversed.@(Model.SourceType != JournalSourceType.Manual ? " This entry came from a business document; reversing it here does not change that document." : "")</p>
+    <div class="row g-2"><div class="col-auto"><input type="date" name="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" /></div>
+    <div class="col"><input name="reason" class="form-control" placeholder="Reason for the reversal" required /></div>
+    <div class="col-auto"><button class="btn btn-danger">Post reversal</button></div></div></form></div>
+
+<div class="card mb-3"><div class="card-body">
+    <div class="row g-3">
+        <div class="col-md-3"><div class="text-secondary small">Entry</div><div class="fw-semibold"><code>@Model.EntryNumber</code></div></div>
+        <div class="col-md-3"><div class="text-secondary small">Date</div><div>@Model.EntryDate.ToString("dd MMM yyyy")</div></div>
+        <div class="col-md-3"><div class="text-secondary small">Status</div><div>@Model.Status</div></div>
+        <div class="col-md-3"><div class="text-secondary small">Source</div><div>@Model.SourceType</div></div>
+        <div class="col-md-6"><div class="text-secondary small">Description</div><div>@Model.Description</div></div>
+        <div class="col-md-3"><div class="text-secondary small">Reference</div><div>@(Model.Reference ?? "-")</div></div>
+        <div class="col-md-3"><div class="text-secondary small">Created</div><div class="small">@Model.CreatedBy · @Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div></div>
+        @if (Model.PostedAt is not null) { <div class="col-md-3"><div class="text-secondary small">Posted</div><div class="small">@Model.PostedBy · @Model.PostedAt.Value.ToLocalTime().ToString("dd MMM yyyy HH:mm")</div></div> }
+        @if (Model.ApprovedAt is not null) { <div class="col-md-3"><div class="text-secondary small">Approved</div><div class="small">@Model.ApprovedBy</div></div> }
+        @if (ViewBag.ReversalOf is string ro) { <div class="col-md-3"><div class="text-secondary small">Reverses</div><a asp-action="Details" asp-route-id="@Model.ReversalOfId">@ro</a></div> }
+        @if (ViewBag.ReversedBy is string rb) { <div class="col-md-3"><div class="text-secondary small">Reversed by</div><a asp-action="Details" asp-route-id="@Model.ReversedById">@rb</a></div> }
+    </div>
+</div></div>
+<div class="card"><div class="table-responsive">
+    <table class="table align-middle mb-0">
+        <thead><tr><th>Account</th><th>Line description</th><th>Customer / supplier / employee</th><th class="num">Debit</th><th class="num">Credit</th></tr></thead>
+        <tbody>
+        @foreach (var l in lines)
+        {
+            <tr>
+                <td><a asp-controller="Ledger" asp-action="Index" asp-route-accountId="@l.AccountId" asp-route-from="@Model.EntryDate.ToString("yyyy-MM-01")" asp-route-to="@Model.EntryDate.ToString("yyyy-MM-dd")"><code>@l.Account!.Code</code> @l.Account.Name</a></td>
+                <td>@l.Description</td>
+                <td>@(l.Customer?.Name ?? l.Supplier?.Name ?? l.Employee?.FullName)</td>
+                <td class="num">@l.Debit.Amount()</td><td class="num">@l.Credit.Amount()</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td colspan="3">Total</td><td class="num">@lines.Sum(l => l.Debit).ToString("N2")</td><td class="num">@lines.Sum(l => l.Credit).ToString("N2")</td></tr></tfoot>
+    </table>
+</div></div>
+@if (Model.Status == JournalStatus.Draft && manual && requireApproval && !canApprove)
+{
+    <p class="small text-secondary mt-2">Manual journals need approval. Submit this entry, and someone with approval rights will post it.</p>
+}

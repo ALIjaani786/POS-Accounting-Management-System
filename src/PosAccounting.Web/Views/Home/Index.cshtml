@@ -39,6 +39,35 @@
     }
 </div>
 
+@{
+    var charts = (PosAccounting.Application.Dashboard.DashboardCharts)ViewBag.Charts;
+    var chartJson = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        months = charts.Months.Select(m => m.Label), sales = charts.Months.Select(m => m.NetSales), purchases = charts.Months.Select(m => m.Purchases),
+        profit = charts.Months.Select(m => m.NetProfit),
+        days = charts.Days.Select(d => d.Date.ToString("dd MMM")), daily = charts.Days.Select(d => d.NetSales),
+        catNames = charts.SalesByCategory.Select(c => c.Name), catValues = charts.SalesByCategory.Select(c => c.Amount),
+        topNames = charts.TopProducts.Select(c => c.Name), topValues = charts.TopProducts.Select(c => c.Amount)
+    });
+}
+<div class="row g-3 mb-4 viz-root">
+    <div class="col-xl-8"><div class="card h-100"><div class="card-header d-flex">Net sales and purchases, last 12 months
+        <span class="ms-auto small text-secondary d-flex gap-3"><span><span class="legend-swatch" style="background:var(--series-1)"></span>Net sales</span><span><span class="legend-swatch dashed" style="border-color:var(--series-2)"></span>Purchases</span></span></div>
+        <div class="card-body"><div style="height:260px"><canvas id="chSalesPurch" aria-label="Line chart of net sales and purchases by month" role="img"></canvas></div></div></div></div>
+    <div class="col-xl-4"><div class="card h-100"><div class="card-header">Net profit by month</div>
+        <div class="card-body"><div style="height:260px"><canvas id="chProfit" aria-label="Bar chart of net profit by month" role="img"></canvas></div></div></div></div>
+    <div class="col-xl-6"><div class="card h-100"><div class="card-header">Daily net sales, last 30 days</div>
+        <div class="card-body"><div style="height:220px"><canvas id="chDaily" aria-label="Bar chart of daily net sales" role="img"></canvas></div></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card h-100"><div class="card-header">Sales by category, this month</div>
+        <div class="card-body">@if (!charts.SalesByCategory.Any()) { <p class="text-secondary small mb-0">No sales this month yet.</p> } else { <div style="height:220px"><canvas id="chCat" aria-label="Bar chart of sales by category" role="img"></canvas></div> }</div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card h-100"><div class="card-header">Top products, this month</div>
+        <div class="card-body">@if (!charts.TopProducts.Any()) { <p class="text-secondary small mb-0">No sales this month yet.</p> } else { <div style="height:220px"><canvas id="chTop" aria-label="Bar chart of top products" role="img"></canvas></div> }</div></div></div>
+    <div class="col-12"><details class="small"><summary class="text-secondary">Show the monthly figures as a table</summary>
+        <table class="table table-sm mt-2 mb-0"><thead><tr><th>Month</th><th class="num">Net sales</th><th class="num">Purchases</th><th class="num">Net profit</th></tr></thead><tbody>
+        @foreach (var m in charts.Months) { <tr><td>@m.Label</td><td class="num">@m.NetSales.ToString("N2")</td><td class="num">@m.Purchases.ToString("N2")</td><td class="num">@m.NetProfit.ToString("N2")</td></tr> }
+        </tbody></table></details></div>
+</div>
+
 <div class="row g-3">
     <div class="col-lg-8">
         <div class="card h-100">
@@ -79,4 +108,41 @@
         </div>
     </div>
 </div>
-<p class="text-secondary small mt-3 mb-0">Every figure is calculated live from posted ledger entries in SQL Server. Sales, purchase and profit charts arrive with the reports milestone.</p>
+<p class="text-secondary small mt-3 mb-0">Every figure and chart is calculated live from SQL Server. Net sales and purchases exclude sales tax.</p>
+
+@section Scripts {
+<script src="~/lib/chart.js/chart.umd.min.js"></script>
+<script>
+(() => {
+    const d = @Html.Raw(chartJson);
+    const css = getComputedStyle(document.querySelector('.viz-root'));
+    const c1 = css.getPropertyValue('--series-1').trim(), c2 = css.getPropertyValue('--series-2').trim();
+    const ink = css.getPropertyValue('--text-secondary').trim(), grid = css.getPropertyValue('--grid').trim();
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.color = ink;
+    const fmt = v => 'Rs ' + Number(v).toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    // Compact axis labels (Rs 20k, Rs 1.2M) so narrow charts don't overlap; tooltips keep full figures.
+    const fmtShort = v => 'Rs ' + Number(v).toLocaleString('en-PK', { notation: 'compact', maximumFractionDigits: 1 });
+    const fmt2 = v => 'Rs ' + Number(v).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const axis = (horizontal) => ({
+        x: { grid: { display: !!horizontal, color: grid }, border: { display: false }, ticks: horizontal ? { callback: fmtShort, maxTicksLimit: 4 } : { maxRotation: 0, autoSkipPadding: 12 } },
+        y: { grid: { display: !horizontal, color: grid }, border: { display: false }, ticks: horizontal ? { autoSkip: false } : { callback: fmt, maxTicksLimit: 5 }, beginAtZero: true }
+    });
+    const tooltip = { callbacks: { label: c => ` ${c.dataset.label}: ${fmt2(c.parsed[c.chart.options.indexAxis === 'y' ? 'x' : 'y'])}` } };
+    const bar = { backgroundColor: c1, borderRadius: 4, borderSkipped: 'start', maxBarThickness: 28 };
+    const base = (horizontal) => ({ responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? 'y' : 'x',
+        interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip }, scales: axis(horizontal) });
+
+    new Chart(document.getElementById('chSalesPurch'), { type: 'line', data: { labels: d.months, datasets: [
+        { label: 'Net sales', data: d.sales, borderColor: c1, backgroundColor: c1, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, tension: 0.25 },
+        { label: 'Purchases', data: d.purchases, borderColor: c2, backgroundColor: c2, borderWidth: 2, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 5, tension: 0.25 }
+    ] }, options: base(false) });
+    new Chart(document.getElementById('chProfit'), { type: 'bar', data: { labels: d.months, datasets: [{ label: 'Net profit', data: d.profit, ...bar }] }, options: base(false) });
+    new Chart(document.getElementById('chDaily'), { type: 'bar', data: { labels: d.days, datasets: [{ label: 'Net sales', data: d.daily, ...bar, maxBarThickness: 16 }] }, options: base(false) });
+    const cat = document.getElementById('chCat');
+    if (cat) new Chart(cat, { type: 'bar', data: { labels: d.catNames, datasets: [{ label: 'Net sales', data: d.catValues, ...bar }] }, options: base(true) });
+    const top = document.getElementById('chTop');
+    if (top) new Chart(top, { type: 'bar', data: { labels: d.topNames, datasets: [{ label: 'Net sales', data: d.topValues, ...bar }] }, options: base(true) });
+})();
+</script>
+}

@@ -33,7 +33,7 @@
                     </td>
                     <td>@a.Type</td>
                     <td class="small text-secondary">@a.SubType</td>
-                    <td class="num">@a.Balance.Amount()</td>
+                    <td class="num"><a asp-controller="Ledger" asp-action="Index" asp-route-accountId="@a.Id" title="Open the ledger">@a.Balance.Amount()</a></td>
                     <td class="text-end text-nowrap">
                         @if (canManage)
                         {

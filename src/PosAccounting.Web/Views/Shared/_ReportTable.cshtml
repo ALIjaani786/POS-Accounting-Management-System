@@ -1,0 +1,63 @@
+@model ReportTable
+@{
+    string ExportLink(string format)
+    {
+        var q = Context.Request.Query.Where(kv => kv.Key != "format").Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value.ToString())}");
+        return Context.Request.Path + "?" + string.Join("&", q.Append($"format={format}"));
+    }
+    bool IsNum(ColumnFormat f) => f is ColumnFormat.Money or ColumnFormat.Quantity or ColumnFormat.Integer or ColumnFormat.Percent;
+}
+<div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+    <div>
+        <h2 class="h5 mb-0">@Model.Title</h2>
+        @if (Model.Subtitle is not null) { <div class="text-secondary small">@Model.Subtitle</div> }
+    </div>
+    <div class="ms-auto btn-group no-print" role="group" aria-label="Export">
+        <a class="btn btn-sm btn-outline-secondary" href="@ExportLink("pdf")"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+        <a class="btn btn-sm btn-outline-secondary" href="@ExportLink("xlsx")"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        <a class="btn btn-sm btn-outline-secondary" href="@ExportLink("csv")"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+    </div>
+</div>
+<div class="card"><div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 report-table">
+        <thead><tr>
+            @foreach (var c in Model.Columns) { <th class="@(IsNum(c.Format) ? "num" : "")">@c.Header</th> }
+        </tr></thead>
+        <tbody>
+        @if (Model.Rows.Count == 0) { <tr><td colspan="@Model.Columns.Count" class="text-center text-secondary py-4">No data for the selected filters.</td></tr> }
+        @foreach (var r in Model.Rows)
+        {
+            var cls = r.Style switch { RowStyle.Header => "row-header", RowStyle.Subtotal => "row-subtotal", RowStyle.Total => "row-total", _ => "" };
+            <tr class="@cls">
+                @for (var i = 0; i < Model.Columns.Count; i++)
+                {
+                    var c = Model.Columns[i];
+                    var text = ReportExporter.Format(r.Cells.ElementAtOrDefault(i), c.Format);
+                    var neg = r.Cells.ElementAtOrDefault(i) is decimal d && d < 0;
+                    <td class="@(IsNum(c.Format) ? "num" : "") @(neg ? "text-danger" : "")" style="@(i == 0 && r.Indent > 0 ? $"padding-left:{0.5 + r.Indent * 1.25}rem" : "")">
+                        @if (r.Link is not null && (i == 0 || (i == 1 && Model.Columns[0].Header == "Code")))
+                        { <a href="@r.Link" title="Open the ledger">@text</a> }
+                        else { @text }
+                    </td>
+                }
+            </tr>
+        }
+        </tbody>
+        @if (Model.ShowTotals && Model.Rows.Count > 0)
+        {
+            <tfoot><tr class="row-total">
+                @for (var i = 0; i < Model.Columns.Count; i++)
+                {
+                    var c = Model.Columns[i];
+                    <td class="@(IsNum(c.Format) ? "num" : "")">@(i == 0 ? "Total" : ReportExporter.Format(Model.TotalFor(i), c.Format))</td>
+                }
+            </tr></tfoot>
+        }
+    </table>
+</div></div>
+@foreach (var n in Model.Notes)
+{
+    var bad = n.StartsWith("Not balanced") || n.StartsWith("Out of balance") || n.Contains("does not");
+    <div class="small mt-2 @(bad ? "text-danger fw-semibold" : "text-secondary")"><i class="bi @(bad ? "bi-exclamation-triangle" : "bi-info-circle") me-1"></i>@n</div>
+}

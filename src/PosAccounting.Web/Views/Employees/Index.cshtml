@@ -1,0 +1,30 @@
+@model List<PosAccounting.Domain.Entities.Employee>
+@inject IPermissionService PermissionService
+@{ ViewData["Title"] = "Employees"; var canManage = await PermissionService.HasAsync(User, Permissions.EmployeesManage); }
+<form method="get" class="row g-2 mb-3 align-items-center filters">
+    <div class="col-md-4"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Search name, code, designation or phone" /></div>
+    <div class="col-auto form-check ms-2"><input class="form-check-input" type="checkbox" name="inactive" value="true" id="ia" @(ViewBag.Inactive ? "checked" : "") /><label class="form-check-label" for="ia">Include former employees</label></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+    <div class="col-auto ms-auto d-flex gap-2">
+        <a asp-controller="Attendance" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-calendar-check me-1"></i>Attendance</a>
+        @if (canManage) { <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New employee</a> }
+    </div>
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Code</th><th>Name</th><th>Designation</th><th>Department</th><th>Phone</th><th>Joined</th><th class="num">Basic salary</th><th class="num">Allowances</th><th>Status</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="9" class="text-center text-secondary py-4">No employees yet.</td></tr> }
+        @foreach (var e in Model)
+        {
+            <tr>
+                <td><code>@e.Code</code></td><td><a asp-action="Details" asp-route-id="@e.Id">@e.FullName</a></td>
+                <td>@e.Designation</td><td>@e.Department</td><td>@e.Phone</td><td>@e.JoinDate.ToString("dd MMM yyyy")</td>
+                <td class="num">@e.BasicSalary.ToString("N2")</td><td class="num">@e.Allowances.Amount()</td><td>@(e.IsActive ? "Active" : "Inactive")</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td colspan="6">Monthly salary bill (active employees)</td>
+            <td class="num">@Model.Where(e => e.IsActive).Sum(e => e.BasicSalary).ToString("N2")</td><td class="num">@Model.Where(e => e.IsActive).Sum(e => e.Allowances).ToString("N2")</td><td></td></tr></tfoot>
+    </table>
+</div></div>

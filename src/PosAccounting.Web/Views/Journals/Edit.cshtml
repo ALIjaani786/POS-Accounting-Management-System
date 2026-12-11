@@ -1,0 +1,101 @@
+@model JournalForm
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = Model.Id is null ? "New journal entry" : "Edit " + Model.EntryNumber;
+    var canApprove = await PermissionService.HasAsync(User, Permissions.JournalsApprove);
+    var json = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        accounts = ViewBag.Accounts, customers = ViewBag.Customers, suppliers = ViewBag.Suppliers, employees = ViewBag.Employees,
+        lines = Model.Lines
+    }, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+}
+@Html.AntiForgeryToken()
+<div class="card mb-3"><div class="card-body row g-3">
+    <div class="col-md-3"><label class="form-label">Date</label><input type="date" id="date" class="form-control" value="@Model.EntryDate.ToString("yyyy-MM-dd")" /></div>
+    <div class="col-md-6"><label class="form-label">Description</label><input id="desc" class="form-control" value="@Model.Description" maxlength="500" placeholder="e.g. Owner capital introduced, depreciation for June" /></div>
+    <div class="col-md-3"><label class="form-label">Reference</label><input id="ref" class="form-control" value="@Model.Reference" maxlength="100" /></div>
+</div></div>
+<div class="card"><div class="table-responsive">
+    <table class="table align-middle mb-0" id="lines">
+        <thead><tr><th style="width:32%">Account</th><th>Line description</th><th style="width:18%">Customer / supplier / employee</th><th class="num" style="width:12%">Debit</th><th class="num" style="width:12%">Credit</th><th></th></tr></thead>
+        <tbody></tbody>
+        <tfoot>
+            <tr><td colspan="6"><button type="button" class="btn btn-sm btn-outline-secondary" id="addLine"><i class="bi bi-plus-lg me-1"></i>Add line</button></td></tr>
+            <tr class="fw-semibold"><td colspan="3">Total <span id="diff" class="ms-2 small"></span></td><td class="num" id="tDr"></td><td class="num" id="tCr"></td><td></td></tr>
+        </tfoot>
+    </table>
+</div></div>
+<div class="alert alert-danger mt-3 d-none" id="err"></div>
+<div class="d-flex gap-2 mt-3">
+    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    <div class="ms-auto d-flex gap-2">
+        <button class="btn btn-outline-primary" data-action="draft">Save draft</button>
+        <button class="btn btn-outline-primary" data-action="submit">Save and submit for approval</button>
+        @if (canApprove) { <button class="btn btn-success" data-action="post">Save and post</button> }
+    </div>
+</div>
+@section Scripts {
+<script>
+(() => {
+    const data = @Html.Raw(json);
+    const $ = id => document.getElementById(id);
+    const body = document.querySelector('#lines tbody');
+    const opt = (list, sel, blank) => (blank ? `<option value="">${blank}</option>` : '') +
+        list.map(x => `<option value="${x.id}" ${x.id == sel ? 'selected' : ''}>${x.code ? x.code + ' · ' : ''}${x.name.replace(/</g, '&lt;')}</option>`).join('');
+    const keyOf = id => (data.accounts.find(a => a.id == id) || {}).systemKey;
+    function partyCell(tr, l) {
+        const key = keyOf(tr.querySelector('.acc').value), cell = tr.querySelector('.party');
+        const kind = key === 'AR' ? 'customers' : key === 'AP' ? 'suppliers' : key === 'SALARIES_PAYABLE' ? 'employees' : null;
+        const sel = l ? (kind === 'customers' ? l.customerId : kind === 'suppliers' ? l.supplierId : l.employeeId) : null;
+        cell.dataset.kind = kind || '';
+        cell.innerHTML = kind ? `<select class="form-select form-select-sm">${opt(data[kind], sel, 'Choose...')}</select>` : '<span class="text-secondary small">-</span>';
+    }
+    function addLine(l) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><select class="form-select form-select-sm acc">${opt(data.accounts, l?.accountId, 'Choose an account...')}</select></td>
+            <td><input class="form-control form-control-sm ldesc" maxlength="500"></td><td class="party"></td>
+            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end dr"></td>
+            <td><input type="number" step="0.01" min="0" class="form-control form-control-sm text-end cr"></td>
+            <td><button type="button" class="btn btn-sm btn-link text-danger del" title="Remove line"><i class="bi bi-x-lg"></i></button></td>`;
+        tr.querySelector('.ldesc').value = l?.description || '';
+        if (l?.debit) tr.querySelector('.dr').value = l.debit;
+        if (l?.credit) tr.querySelector('.cr').value = l.credit;
+        body.appendChild(tr);
+        partyCell(tr, l);
+        tr.querySelector('.acc').addEventListener('change', () => partyCell(tr));
+        tr.querySelector('.dr').addEventListener('input', e => { if (+e.target.value) tr.querySelector('.cr').value = ''; total(); });
+        tr.querySelector('.cr').addEventListener('input', e => { if (+e.target.value) tr.querySelector('.dr').value = ''; total(); });
+        tr.querySelector('.del').addEventListener('click', () => { tr.remove(); total(); });
+    }
+    function total() {
+        let dr = 0, cr = 0;
+        body.querySelectorAll('tr').forEach(tr => { dr += +tr.querySelector('.dr').value || 0; cr += +tr.querySelector('.cr').value || 0; });
+        dr = Math.round(dr * 100) / 100; cr = Math.round(cr * 100) / 100;
+        $('tDr').textContent = money(dr); $('tCr').textContent = money(cr);
+        const d = Math.round((dr - cr) * 100) / 100;
+        $('diff').textContent = d === 0 ? (dr ? 'Balanced' : '') : `Out of balance by ${money(Math.abs(d))}`;
+        $('diff').className = 'ms-2 small ' + (d === 0 ? 'text-success' : 'text-danger');
+    }
+    (data.lines.length ? data.lines : [null, null]).forEach(addLine);
+    $('addLine').addEventListener('click', () => addLine());
+    total();
+    document.querySelectorAll('[data-action]').forEach(b => b.addEventListener('click', async () => {
+        const lines = [...body.querySelectorAll('tr')].map(tr => {
+            const p = tr.querySelector('.party'), v = p.querySelector('select')?.value || null;
+            return { accountId: +tr.querySelector('.acc').value || 0, description: tr.querySelector('.ldesc').value,
+                debit: +tr.querySelector('.dr').value || 0, credit: +tr.querySelector('.cr').value || 0,
+                customerId: p.dataset.kind === 'customers' && v ? +v : null, supplierId: p.dataset.kind === 'suppliers' && v ? +v : null,
+                employeeId: p.dataset.kind === 'employees' && v ? +v : null };
+        }).filter(l => l.debit || l.credit);
+        if (lines.some(l => !l.accountId)) { $('err').textContent = 'Choose an account on every line that has an amount.'; $('err').classList.remove('d-none'); return; }
+        b.disabled = true;
+        const res = await fetch('@Url.Action("Save")', { method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'RequestVerificationToken': csrfToken() },
+            body: JSON.stringify({ id: @(Model.Id?.ToString() ?? "null"), entryDate: $('date').value, description: $('desc').value, reference: $('ref').value, lines, action: b.dataset.action }) });
+        const r = await res.json().catch(() => ({ error: 'The server returned an unexpected response.' }));
+        if (res.ok && r.url) { location.href = r.url; return; }
+        $('err').textContent = r.error || 'Could not save the entry.'; $('err').classList.remove('d-none'); b.disabled = false;
+    }));
+})();
+</script>
+}

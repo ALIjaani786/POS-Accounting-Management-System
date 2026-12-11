@@ -1,0 +1,29 @@
+@model ReportTable
+@{
+    var def = (ReportDefinition)ViewBag.Def;
+    ViewData["Title"] = def.Name;
+    string F(DateOnly d) => d.ToString("yyyy-MM-dd");
+    var stockReport = def.Category == "Inventory" || def.Category == "Sales" || def.Category == "Purchases";
+}
+<form method="get" class="row g-2 mb-3 align-items-end filters">
+    @if (def.UsesDateRange)
+    {
+        <div class="col-auto"><label class="form-label small mb-0">From</label><input type="date" name="from" value="@F(ViewBag.From)" class="form-control" /></div>
+        <div class="col-auto"><label class="form-label small mb-0">To</label><input type="date" name="to" value="@F(ViewBag.To)" class="form-control" /></div>
+    }
+    else if (def.UsesAsOfDate)
+    {
+        <div class="col-auto"><label class="form-label small mb-0">As at</label><input type="date" name="to" value="@F(ViewBag.To)" class="form-control" /></div>
+    }
+    @if (stockReport)
+    {
+        <div class="col-auto"><label class="form-label small mb-0">Warehouse</label><select name="warehouseId" class="form-select" asp-items="ViewBag.Warehouses"><option value="">All</option></select></div>
+    }
+    @if (def.Key is "sales-by-product" or "stock-valuation" or "low-stock" or "stock-movements")
+    {
+        <div class="col-auto"><label class="form-label small mb-0">Category</label><select name="categoryId" class="form-select" asp-items="ViewBag.Categories"><option value="">All</option></select></div>
+    }
+    <div class="col-auto"><button class="btn btn-primary">Run report</button></div>
+    <div class="col-auto ms-auto"><a asp-action="Index" class="btn btn-outline-secondary">All reports</a></div>
+</form>
+<partial name="_ReportTable" model="Model" />

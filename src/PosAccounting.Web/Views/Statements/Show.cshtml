@@ -1,0 +1,36 @@
+@model ReportTable
+@{
+    ViewData["Title"] = Model.Title;
+    string kind = ViewBag.Kind;
+    string F(object? d) => d is DateOnly x ? x.ToString("yyyy-MM-dd") : "";
+}
+<form method="get" class="row g-2 mb-3 align-items-end filters">
+    @if (kind is "tb")
+    {
+        <div class="col-auto"><label class="form-label small mb-0">As at</label><input type="date" name="asOf" value="@F(ViewBag.AsOf)" class="form-control" /></div>
+    }
+    else if (kind is "bs")
+    {
+        <div class="col-auto"><label class="form-label small mb-0">As at</label><input type="date" name="asOf" value="@F(ViewBag.AsOf)" class="form-control" /></div>
+        <div class="col-auto form-check ms-2 mb-2"><input class="form-check-input" type="checkbox" name="compare" value="true" id="cmp" @(ViewBag.CompareOn ? "checked" : "") /><label class="form-check-label" for="cmp">Compare with</label></div>
+        <div class="col-auto"><input type="date" name="compareAsOf" value="@F(ViewBag.CompareAsOf)" class="form-control" /></div>
+    }
+    else
+    {
+        <div class="col-auto"><label class="form-label small mb-0">From</label><input type="date" name="from" value="@F(ViewBag.From)" class="form-control" /></div>
+        <div class="col-auto"><label class="form-label small mb-0">To</label><input type="date" name="to" value="@F(ViewBag.To)" class="form-control" /></div>
+        @if (kind is "pl")
+        {
+            string c = ViewBag.Compare;
+            <div class="col-auto"><label class="form-label small mb-0">Compare with</label>
+                <select name="compare" class="form-select">
+                    <option value="none" selected="@(c == "none")">No comparison</option>
+                    <option value="previous" selected="@(c == "previous")">Previous period</option>
+                    <option value="lastyear" selected="@(c == "lastyear")">Same period last year</option>
+                </select></div>
+        }
+    }
+    <div class="col-auto"><button class="btn btn-primary">Show</button></div>
+    <div class="col-auto ms-auto"><a asp-action="Index" class="btn btn-outline-secondary">All statements</a></div>
+</form>
+<partial name="_ReportTable" model="Model" />

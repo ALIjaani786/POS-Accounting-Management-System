@@ -1,0 +1,49 @@
+@model PosAccounting.Domain.Entities.Employee
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = Model.FullName;
+    var att = (Dictionary<AttendanceStatus, int>)ViewBag.Attendance;
+    var slips = (List<PosAccounting.Domain.Entities.PayrollDetail>)ViewBag.Payslips;
+    var canManage = await PermissionService.HasAsync(User, Permissions.EmployeesManage);
+    var canPayroll = await PermissionService.HasAsync(User, Permissions.PayrollManage);
+}
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>All employees</a>
+    @if (canManage) { <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary ms-auto"><i class="bi bi-pencil me-1"></i>Edit</a> }
+</div>
+<div class="row g-3">
+    <div class="col-lg-5"><div class="card card-body">
+        <h2 class="h5 mb-1">@Model.FullName <span class="badge bg-light text-dark border">@Model.Code</span></h2>
+        <div class="text-secondary mb-3">@Model.Designation @(Model.Department is null ? "" : "· " + Model.Department)</div>
+        <dl class="row mb-0 small">
+            <dt class="col-5">CNIC / ID</dt><dd class="col-7">@(Model.NationalId ?? "-")</dd>
+            <dt class="col-5">Phone</dt><dd class="col-7">@(Model.Phone ?? "-")</dd>
+            <dt class="col-5">Email</dt><dd class="col-7">@(Model.Email ?? "-")</dd>
+            <dt class="col-5">Joined</dt><dd class="col-7">@Model.JoinDate.ToString("dd MMM yyyy")</dd>
+            @if (Model.LeaveDate is DateOnly l) { <dt class="col-5">Left</dt><dd class="col-7">@l.ToString("dd MMM yyyy")</dd> }
+            <dt class="col-5">Basic salary</dt><dd class="col-7">@Model.BasicSalary.Money()</dd>
+            <dt class="col-5">Allowances</dt><dd class="col-7">@Model.Allowances.Money()</dd>
+            <dt class="col-5">Fixed deductions</dt><dd class="col-7">@Model.FixedDeductions.Money()</dd>
+            <dt class="col-5">Overtime rate</dt><dd class="col-7">@Model.OvertimeRatePerHour.Money() / hour</dd>
+            <dt class="col-5">Bank account</dt><dd class="col-7">@(Model.BankAccountNumber ?? "-")</dd>
+            <dt class="col-5">Salary owed now</dt><dd class="col-7 fw-semibold">@(((decimal)ViewBag.Owed).Money())</dd>
+        </dl>
+    </div></div>
+    <div class="col-lg-7">
+        <div class="card card-body mb-3"><h2 class="h6">Attendance this month</h2>
+            <div class="d-flex flex-wrap gap-3">
+                @foreach (var s in Enum.GetValues<AttendanceStatus>()) { <div><div class="text-secondary small">@s</div><div class="fs-5">@att.GetValueOrDefault(s)</div></div> }
+            </div></div>
+        <div class="card"><div class="card-header">Payslips</div><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Month</th><th>Status</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th><th></th></tr></thead>
+            <tbody>
+            @if (slips.Count == 0) { <tr><td colspan="6" class="text-secondary text-center py-3">No payroll yet.</td></tr> }
+            @foreach (var d in slips)
+            {
+                <tr><td>@(new DateTime(d.PayrollRun!.Year, d.PayrollRun.Month, 1).ToString("MMMM yyyy"))</td><td>@d.PayrollRun.Status</td>
+                    <td class="num">@d.GrossPay.ToString("N2")</td><td class="num">@d.Deductions.Amount()</td><td class="num">@d.NetPay.ToString("N2")</td>
+                    <td>@if (canPayroll) { <a asp-controller="Payroll" asp-action="Payslip" asp-route-id="@d.Id" target="_blank">Payslip</a> }</td></tr>
+            }
+            </tbody></table></div>
+    </div>
+</div>

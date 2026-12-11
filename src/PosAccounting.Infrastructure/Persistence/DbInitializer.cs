@@ -146,6 +146,7 @@ public class DbInitializer
         new("2100", "Current Liabilities", "2000", AccountType.Liability, AccountSubType.CurrentLiability, Group: true),
         new("2110", "Accounts Payable", "2100", AccountType.Liability, AccountSubType.CurrentLiability, Key: SystemAccounts.AccountsPayable),
         new("2120", "Outstanding Salaries", "2100", AccountType.Liability, AccountSubType.CurrentLiability, Key: SystemAccounts.SalariesPayable),
+        new("2125", "Payroll Deductions Payable", "2100", AccountType.Liability, AccountSubType.CurrentLiability, Key: SystemAccounts.PayrollDeductionsPayable),
         new("2130", "Sales Tax Payable", "2100", AccountType.Liability, AccountSubType.CurrentLiability, Key: SystemAccounts.SalesTaxPayable),
         new("2140", "Short-Term Loans", "2100", AccountType.Liability, AccountSubType.CurrentLiability, CashFlowCategory.Financing),
         new("2190", "Other Current Liabilities", "2100", AccountType.Liability, AccountSubType.CurrentLiability),
@@ -187,7 +188,11 @@ public class DbInitializer
 
     private async Task SeedChartOfAccountsAsync()
     {
-        if (await _db.Accounts.AnyAsync()) return;
+        if (await _db.Accounts.AnyAsync())
+        {
+            await AddMissingSystemAccountsAsync();
+            return;
+        }
         var byCode = new Dictionary<string, Account>();
         foreach (var s in Chart)
         {
@@ -206,6 +211,38 @@ public class DbInitializer
             };
             byCode[s.Code] = a;
             _db.Accounts.Add(a);
+        }
+        await _db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Adds system accounts introduced by later versions to an existing chart, under the same
+    /// parent as in the standard chart. Codes already in use get the next free number.
+    /// </summary>
+    private async Task AddMissingSystemAccountsAsync()
+    {
+        var keys = await _db.Accounts.Where(a => a.SystemKey != null).Select(a => a.SystemKey!).ToListAsync();
+        var missing = Chart.Where(s => s.Key is not null && !keys.Contains(s.Key)).ToList();
+        if (missing.Count == 0) return;
+        var codes = (await _db.Accounts.Select(a => a.Code).ToListAsync()).ToHashSet();
+        foreach (var s in missing)
+        {
+            var parent = s.Parent is null ? null : await _db.Accounts.FirstOrDefaultAsync(a => a.Code == s.Parent);
+            var code = s.Code;
+            while (codes.Contains(code)) code = (int.Parse(code) + 1).ToString();
+            codes.Add(code);
+            _db.Accounts.Add(new Account
+            {
+                Code = code,
+                Name = s.Name,
+                Type = s.Type,
+                SubType = s.Sub,
+                CashFlowCategory = s.Flow,
+                SystemKey = s.Key,
+                IsSystem = true,
+                IsCashOrBank = s.CashOrBank,
+                ParentId = parent?.Id
+            });
         }
         await _db.SaveChangesAsync();
     }

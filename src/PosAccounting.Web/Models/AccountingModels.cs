@@ -57,3 +57,36 @@ public class SettingsViewModel
     [Display(Name = "Allow selling below zero stock")] public bool AllowNegativeStock { get; set; }
     [Range(1, 12), Display(Name = "Fiscal year starts in month")] public int FiscalYearStartMonth { get; set; } = 7;
 }
+
+public record JournalListItem(int Id, string EntryNumber, DateOnly EntryDate, string Description, string? Reference,
+    PosAccounting.Domain.Enums.JournalSourceType SourceType, PosAccounting.Domain.Enums.JournalStatus Status, decimal Amount, string? CreatedBy);
+
+public record JournalFormLine(int AccountId, decimal Debit, decimal Credit, string? Description, int? CustomerId, int? SupplierId, int? EmployeeId);
+
+public class JournalForm
+{
+    public int? Id { get; set; }
+    public string? EntryNumber { get; set; }
+    public DateOnly EntryDate { get; set; }
+    public string? Description { get; set; }
+    public string? Reference { get; set; }
+    public List<JournalFormLine> Lines { get; set; } = new();
+    /// <summary>draft, submit or post.</summary>
+    public string Action { get; set; } = "draft";
+}
+
+public record AccountOption(int Id, string Code, string Name, bool IsGroup);
+
+public class ExpenseForm
+{
+    public int? Id { get; set; }
+    [System.ComponentModel.DataAnnotations.Display(Name = "Date")] public DateOnly ExpenseDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    [System.ComponentModel.DataAnnotations.Display(Name = "Category")] public int ExpenseCategoryId { get; set; }
+    [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.StringLength(500)] public string Description { get; set; } = "";
+    [System.ComponentModel.DataAnnotations.Range(0.01, 999999999)] public decimal Amount { get; set; }
+    [System.ComponentModel.DataAnnotations.Display(Name = "Paid from")] public int PaymentAccountId { get; set; }
+    [System.ComponentModel.DataAnnotations.StringLength(100)] public string? Reference { get; set; }
+    [System.ComponentModel.DataAnnotations.Display(Name = "Receipt or bill (optional)")] public IFormFile? Attachment { get; set; }
+    public string? AttachmentPath { get; set; }
+    public bool PostNow { get; set; } = true;
+}

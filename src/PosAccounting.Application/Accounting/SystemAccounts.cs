@@ -14,6 +14,7 @@ public static class SystemAccounts
     public const string AccountsPayable = "AP";
     public const string SalesTaxPayable = "TAX_PAYABLE";
     public const string SalariesPayable = "SALARIES_PAYABLE";
+    public const string PayrollDeductionsPayable = "PAYROLL_DEDUCTIONS";
     public const string OwnersCapital = "CAPITAL";
     public const string RetainedEarnings = "RETAINED_EARNINGS";
     public const string CurrentYearProfit = "CURRENT_YEAR_PROFIT";

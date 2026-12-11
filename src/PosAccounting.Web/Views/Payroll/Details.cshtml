@@ -1,0 +1,63 @@
+@model PosAccounting.Domain.Entities.PayrollRun
+@{
+    ViewData["Title"] = $"Payroll {Model.PayrollNumber} · {new DateTime(Model.Year, Model.Month, 1):MMMM yyyy}";
+    var draft = Model.Status == PayrollStatus.Draft;
+    var lines = Model.Details.OrderBy(d => d.Employee!.FullName).ToList();
+}
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>All payrolls</a>
+    @if (Model.JournalEntryId is int j) { <a asp-controller="Journals" asp-action="Details" asp-route-id="@j" class="btn btn-outline-secondary">Payroll journal</a> }
+    @if (Model.PaymentJournalEntryId is int pj) { <a asp-controller="Journals" asp-action="Details" asp-route-id="@pj" class="btn btn-outline-secondary">Payment journal</a> }
+    <div class="ms-auto d-flex gap-2">
+        @if (draft)
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Delete this draft payroll?"><button class="btn btn-outline-danger">Delete draft</button></form>
+            <form asp-action="Process" asp-route-id="@Model.Id" method="post" data-confirm="Process the payroll? This posts the salary expense and locks the figures and this month's attendance."><button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Process payroll</button></form>
+        }
+        @if (Model.Status == PayrollStatus.Processed)
+        {
+            <form asp-action="Pay" asp-route-id="@Model.Id" method="post" class="d-flex gap-2" data-confirm="Pay @Model.TotalNet.ToString("N2") in salaries?">
+                <select name="paymentAccountId" class="form-select" asp-items="ViewBag.PayFrom"></select>
+                <input type="date" name="paidDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                <button class="btn btn-success text-nowrap"><i class="bi bi-cash me-1"></i>Pay salaries</button></form>
+        }
+    </div>
+</div>
+<div class="row g-3 mb-3">
+    <div class="col-md"><div class="card stat"><div class="label">Status</div><div class="value">@Model.Status</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Gross pay</div><div class="value">@Model.TotalGross.Money()</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Deductions</div><div class="value">@Model.TotalDeductions.Money()</div></div></div>
+    <div class="col-md"><div class="card stat"><div class="label">Net pay</div><div class="value">@Model.TotalNet.Money()</div></div></div>
+    @if (Model.PaidDate is DateOnly pd) { <div class="col-md"><div class="card stat"><div class="label">Paid</div><div class="value fs-6">@pd.ToString("dd MMM yyyy")<br /><span class="small text-secondary">@Model.PaymentAccount?.Name</span></div></div></div> }
+</div>
+<form asp-action="SaveLines" asp-route-id="@Model.Id" method="post">
+<div class="card"><div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Employee</th><th class="num">Days worked</th><th class="num">Absent</th><th class="num">Basic earned</th><th class="num" style="width:120px">Allowances</th><th class="num" style="width:100px">OT hours</th><th class="num">OT amount</th><th class="num">Gross</th><th class="num" style="width:120px">Deductions</th><th class="num">Net pay</th><th>Notes</th><th></th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < lines.Count; i++)
+        {
+            var d = lines[i];
+            <tr>
+                <td><a asp-controller="Employees" asp-action="Details" asp-route-id="@d.EmployeeId">@d.Employee!.FullName</a><input type="hidden" name="lines[@i].PayrollDetailId" value="@d.Id" /></td>
+                <td class="num">@d.DaysPresent</td><td class="num">@d.DaysAbsent</td><td class="num">@d.BasicSalary.ToString("N2")</td>
+                @if (draft)
+                {
+                    <td><input name="lines[@i].Allowances" type="number" step="0.01" min="0" value="@d.Allowances" class="form-control form-control-sm text-end" /></td>
+                    <td><input name="lines[@i].OvertimeHours" type="number" step="0.25" min="0" value="@d.OvertimeHours" class="form-control form-control-sm text-end" /></td>
+                }
+                else { <td class="num">@d.Allowances.Amount()</td><td class="num">@d.OvertimeHours.ToString("0.##")</td> }
+                <td class="num">@d.OvertimeAmount.Amount()</td><td class="num fw-semibold">@d.GrossPay.ToString("N2")</td>
+                @if (draft) { <td><input name="lines[@i].Deductions" type="number" step="0.01" min="0" value="@d.Deductions" class="form-control form-control-sm text-end" /></td> }
+                else { <td class="num">@d.Deductions.Amount()</td> }
+                <td class="num fw-semibold">@d.NetPay.ToString("N2")</td>
+                <td class="small">@if (draft) { <input name="lines[@i].Notes" value="@d.Notes" maxlength="300" class="form-control form-control-sm" /> } else { @d.Notes }</td>
+                <td><a asp-action="Payslip" asp-route-id="@d.Id" target="_blank" title="Payslip"><i class="bi bi-printer"></i></a></td>
+            </tr>
+        }
+        </tbody>
+        <tfoot><tr class="fw-semibold"><td colspan="7">Total</td><td class="num">@Model.TotalGross.ToString("N2")</td><td class="num">@Model.TotalDeductions.ToString("N2")</td><td class="num">@Model.TotalNet.ToString("N2")</td><td colspan="2"></td></tr></tfoot>
+    </table>
+</div></div>
+@if (draft) { <div class="d-flex mt-3"><button class="btn btn-outline-primary ms-auto"><i class="bi bi-arrow-repeat me-1"></i>Recalculate</button></div> }
+</form>

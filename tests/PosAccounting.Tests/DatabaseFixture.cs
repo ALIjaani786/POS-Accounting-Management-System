@@ -13,7 +13,7 @@ namespace PosAccounting.Tests;
 /// </summary>
 public class DatabaseFixture : IAsyncLifetime
 {
-    public const string DefaultServer = @"Server=localhost\SQLEXPRESS;Trusted_Connection=True;TrustServerCertificate=True";
+    public const string DefaultServer = @"Server=localhost;Trusted_Connection=True;TrustServerCertificate=True";
     public string ConnectionString { get; }
     public IServiceProvider Services { get; private set; } = default!;
     private readonly string _dbName = "PosAccountingTest_" + Guid.NewGuid().ToString("N")[..10];
@@ -76,3 +76,9 @@ public class OperationsDatabaseFixture : DatabaseFixture { }
 
 [CollectionDefinition("ops")]
 public class OperationsCollection : ICollectionFixture<OperationsDatabaseFixture> { }
+
+/// <summary>A separate database for statements, expenses, payroll and year-end tests.</summary>
+public class AccountingDatabaseFixture : DatabaseFixture { }
+
+[CollectionDefinition("acct")]
+public class AccountingCollection : ICollectionFixture<AccountingDatabaseFixture> { }
