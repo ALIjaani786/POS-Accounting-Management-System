@@ -36,6 +36,23 @@ The operations tests run in their own database, so the ledger-wide checks only s
 | Adjustments | Opening stock, damages and transfers update stock per warehouse and post the right value |
 | Reconciliation | The Inventory account equals quantity × average cost; customer and supplier balances add up to the Receivable and Payable control accounts; total debits equal total credits |
 
+### Database review (8 more tests, 64 test cases in total)
+
+`DatabaseSchemaTests` checks the database itself rather than the services:
+
+| What is checked |
+|---|
+| The database is reachable and every migration has been applied |
+| All 43 expected tables exist and each has a primary key |
+| 20 key foreign keys exist, covering journal lines, accounts, periods, sales, purchases, expenses, payroll and stock |
+| No money column uses `float`, `real` or `money` |
+| Writing a balanced entry straight into the tables and posting it into a closed period is refused by the database (error 50005) |
+| Check constraints reject a negative credit limit, a tax rate over 100% and an account that is its own parent |
+
+`JournalPostingTests` also checks that nothing can be posted to Current Year Profit.
+
+To check connectivity on a running app, open `/health`. It returns `Healthy` when SQL Server is reachable and `Unhealthy` (HTTP 503) when it is not.
+
 ## Manual checks for milestone 2
 
 1. **Products:** create a product with a barcode and an opening stock of 10. The Inventory screen shows it, and the Chart of Accounts shows Inventory and Owner's Capital increased by the same value.

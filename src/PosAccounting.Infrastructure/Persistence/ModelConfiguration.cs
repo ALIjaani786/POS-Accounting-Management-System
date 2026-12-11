@@ -26,6 +26,7 @@ internal static class ModelConfiguration
         ConfigureParties(b);
         ConfigureTransactions(b);
         ConfigureSystem(b);
+        ConfigureIntegrityConstraints(b);
     }
 
     private static void ConfigureIdentity(ModelBuilder b)
@@ -461,5 +462,38 @@ internal static class ModelConfiguration
             b.Entity(t.ClrType).Property(nameof(Domain.Common.BaseEntity.CreatedBy)).HasMaxLength(256);
             b.Entity(t.ClrType).Property(nameof(Domain.Common.BaseEntity.UpdatedBy)).HasMaxLength(256);
         }
+    }
+
+    /// <summary>
+    /// Extra CHECK constraints so that amounts and quantities stay valid even if a row
+    /// is written by a script or a future bug that bypasses the services.
+    /// </summary>
+    private static void ConfigureIntegrityConstraints(ModelBuilder b)
+    {
+        b.Entity<Account>().ToTable(t => t.HasCheckConstraint("CK_Accounts_NotOwnParent", "[ParentId] IS NULL OR [ParentId] <> [Id]"));
+        b.Entity<Category>().ToTable(t => t.HasCheckConstraint("CK_Categories_NotOwnParent", "[ParentId] IS NULL OR [ParentId] <> [Id]"));
+        b.Entity<JournalEntry>().ToTable(t => t.HasCheckConstraint("CK_JournalEntries_NotSelfReversal",
+            "([ReversalOfId] IS NULL OR [ReversalOfId] <> [Id]) AND ([ReversedById] IS NULL OR [ReversedById] <> [Id])"));
+        b.Entity<Sale>().ToTable(t => t.HasCheckConstraint("CK_Sales_Totals",
+            "[SubTotal] >= 0 AND [ItemDiscountTotal] >= 0 AND [ChangeGiven] >= 0 AND [ReturnCreditAmount] >= 0 AND [CostOfGoodsSold] >= 0"));
+        b.Entity<SalesReturn>().ToTable(t => t.HasCheckConstraint("CK_SalesReturns_Amounts",
+            "[TotalAmount] >= 0 AND [TaxAmount] >= 0 AND [RefundAmount] >= 0 AND [CreditedAmount] >= 0 AND [CostOfGoodsReturned] >= 0"));
+        b.Entity<SalesReturnItem>().ToTable(t => t.HasCheckConstraint("CK_SalesReturnItems_Qty", "[Quantity] > 0 AND [UnitPrice] >= 0"));
+        b.Entity<Purchase>().ToTable(t => t.HasCheckConstraint("CK_Purchases_Totals",
+            "[SubTotal] >= 0 AND [DiscountAmount] >= 0 AND [TaxAmount] >= 0 AND [ShippingCost] >= 0 AND [ReturnCreditAmount] >= 0"));
+        b.Entity<PurchaseItem>().ToTable(t => t.HasCheckConstraint("CK_PurchaseItems_Cost", "[UnitCost] >= 0 AND [DiscountAmount] >= 0 AND [TaxRate] >= 0"));
+        b.Entity<PurchaseReturn>().ToTable(t => t.HasCheckConstraint("CK_PurchaseReturns_Amounts",
+            "[TotalAmount] >= 0 AND [TaxAmount] >= 0 AND [RefundReceived] >= 0 AND [CreditedAmount] >= 0"));
+        b.Entity<PurchaseReturnItem>().ToTable(t => t.HasCheckConstraint("CK_PurchaseReturnItems_Qty", "[Quantity] > 0 AND [UnitCost] >= 0"));
+        b.Entity<SaleItem>().ToTable(t => t.HasCheckConstraint("CK_SaleItems_Price", "[UnitPrice] >= 0 AND [DiscountAmount] >= 0 AND [TaxRate] >= 0 AND [UnitCost] >= 0"));
+        b.Entity<StockAdjustmentItem>().ToTable(t => t.HasCheckConstraint("CK_StockAdjustmentItems_Qty", "[Quantity] > 0 AND [UnitCost] >= 0"));
+        b.Entity<StockAdjustment>().ToTable(t => t.HasCheckConstraint("CK_StockAdjustments_Transfer",
+            "[ToWarehouseId] IS NULL OR [ToWarehouseId] <> [WarehouseId]"));
+        b.Entity<Attendance>().ToTable("Attendance", t => t.HasCheckConstraint("CK_Attendance_Times",
+            "[OvertimeHours] >= 0 AND ([CheckIn] IS NULL OR [CheckOut] IS NULL OR [CheckOut] >= [CheckIn])"));
+        b.Entity<PayrollRun>().ToTable("Payroll", t => t.HasCheckConstraint("CK_Payroll_Totals",
+            "[TotalGross] >= 0 AND [TotalDeductions] >= 0 AND [TotalNet] = [TotalGross] - [TotalDeductions]"));
+        b.Entity<PayrollDetail>().ToTable(t => t.HasCheckConstraint("CK_PayrollDetails_Pay",
+            "[BasicSalary] >= 0 AND [Allowances] >= 0 AND [OvertimeHours] >= 0 AND [OvertimeAmount] >= 0 AND [Deductions] >= 0 AND [NetPay] = [GrossPay] - [Deductions]"));
     }
 }
