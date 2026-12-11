@@ -26,10 +26,19 @@ public class SettingsController : Controller
         var s = await _db.BusinessSettings.FirstAsync();
         return View(new SettingsViewModel
         {
-            BusinessName = s.BusinessName, Address = s.Address, Phone = s.Phone, Email = s.Email, TaxNumber = s.TaxNumber,
-            CurrencyCode = s.CurrencyCode, CurrencySymbol = s.CurrencySymbol, DefaultTaxRate = s.DefaultTaxRate,
-            PricesIncludeTax = s.PricesIncludeTax, ReceiptHeader = s.ReceiptHeader, ReceiptFooter = s.ReceiptFooter,
-            RequireJournalApproval = s.RequireJournalApproval, AllowNegativeStock = s.AllowNegativeStock,
+            BusinessName = s.BusinessName,
+            Address = s.Address,
+            Phone = s.Phone,
+            Email = s.Email,
+            TaxNumber = s.TaxNumber,
+            CurrencyCode = s.CurrencyCode,
+            CurrencySymbol = s.CurrencySymbol,
+            DefaultTaxRate = s.DefaultTaxRate,
+            PricesIncludeTax = s.PricesIncludeTax,
+            ReceiptHeader = s.ReceiptHeader,
+            ReceiptFooter = s.ReceiptFooter,
+            RequireJournalApproval = s.RequireJournalApproval,
+            AllowNegativeStock = s.AllowNegativeStock,
             FiscalYearStartMonth = s.FiscalYearStartMonth
         });
     }

@@ -37,8 +37,15 @@ public class CustomersController : Controller
         var balances = await _balances.CustomerBalancesAsync();
         var list = (await query.OrderBy(c => c.Name).ToListAsync()).Select(c => new PartyListItem
         {
-            Id = c.Id, Code = c.Code, Name = c.Name, Phone = c.Phone, City = c.City, CreditLimit = c.CreditLimit,
-            Balance = balances.GetValueOrDefault(c.Id), IsActive = c.IsActive, IsWalkIn = c.IsWalkIn
+            Id = c.Id,
+            Code = c.Code,
+            Name = c.Name,
+            Phone = c.Phone,
+            City = c.City,
+            CreditLimit = c.CreditLimit,
+            Balance = balances.GetValueOrDefault(c.Id),
+            IsActive = c.IsActive,
+            IsWalkIn = c.IsWalkIn
         }).Where(c => !owing || c.Balance != 0).ToList();
         ViewBag.Q = q; ViewBag.Owing = owing;
         ViewBag.ControlTotal = balances.Values.Sum();
@@ -66,8 +73,17 @@ public class CustomersController : Controller
         if (c is null) return NotFound();
         return View(new PartyEditViewModel
         {
-            Id = c.Id, Code = c.Code, Name = c.Name, Phone = c.Phone, Email = c.Email, Address = c.Address, City = c.City,
-            TaxNumber = c.TaxNumber, CreditLimit = c.CreditLimit, Notes = c.Notes, IsActive = c.IsActive
+            Id = c.Id,
+            Code = c.Code,
+            Name = c.Name,
+            Phone = c.Phone,
+            Email = c.Email,
+            Address = c.Address,
+            City = c.City,
+            TaxNumber = c.TaxNumber,
+            CreditLimit = c.CreditLimit,
+            Notes = c.Notes,
+            IsActive = c.IsActive
         });
     }
 

@@ -27,9 +27,15 @@ public class InventoryController : Controller
         var rows = _db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active || p.Stock.Any(s => s.Quantity != 0))
             .Select(p => new StockRow
             {
-                ProductId = p.Id, Name = p.Name, Sku = p.Sku, Category = p.Category!.Name, Unit = p.Unit!.ShortName,
+                ProductId = p.Id,
+                Name = p.Name,
+                Sku = p.Sku,
+                Category = p.Category!.Name,
+                Unit = p.Unit!.ShortName,
                 Quantity = p.Stock.Where(s => warehouseId == null || s.WarehouseId == warehouseId).Sum(s => (decimal?)s.Quantity) ?? 0,
-                AverageCost = p.AverageCost, MinimumStockLevel = p.MinimumStockLevel, SellingPrice = p.SellingPrice
+                AverageCost = p.AverageCost,
+                MinimumStockLevel = p.MinimumStockLevel,
+                SellingPrice = p.SellingPrice
             });
         if (!string.IsNullOrWhiteSpace(q)) rows = rows.Where(r => r.Name.Contains(q) || r.Sku.Contains(q));
         if (lowStock) rows = rows.Where(r => r.Quantity <= r.MinimumStockLevel);

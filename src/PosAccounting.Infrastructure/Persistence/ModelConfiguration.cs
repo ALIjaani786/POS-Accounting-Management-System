@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PosAccounting.Domain.Entities;
 using PosAccounting.Infrastructure.Identity;
 

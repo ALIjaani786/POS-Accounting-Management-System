@@ -1,5 +1,3 @@
-using PosAccounting.Domain.Enums;
-
 namespace PosAccounting.Domain.Entities;
 
 /// <summary>Gap-free document numbering, e.g. INV-000123. Rows are locked during allocation.</summary>

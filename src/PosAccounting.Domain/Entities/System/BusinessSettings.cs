@@ -1,5 +1,3 @@
-using PosAccounting.Domain.Enums;
-
 namespace PosAccounting.Domain.Entities;
 
 /// <summary>Single-row table with business-wide settings.</summary>

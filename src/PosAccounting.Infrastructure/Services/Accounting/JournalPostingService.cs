@@ -126,9 +126,14 @@ public class JournalPostingService : IJournalPostingService
 
             _db.AuditLogs.Add(new AuditLog
             {
-                Timestamp = DateTime.UtcNow, Action = AuditAction.Reverse, EntityName = nameof(JournalEntry),
-                EntityId = original.Id.ToString(), UserId = _user.UserId, UserName = _user.UserName,
-                IpAddress = _user.IpAddress, NewValues = $"{{\"ReversedBy\":\"{reversal.EntryNumber}\"}}"
+                Timestamp = DateTime.UtcNow,
+                Action = AuditAction.Reverse,
+                EntityName = nameof(JournalEntry),
+                EntityId = original.Id.ToString(),
+                UserId = _user.UserId,
+                UserName = _user.UserName,
+                IpAddress = _user.IpAddress,
+                NewValues = $"{{\"ReversedBy\":\"{reversal.EntryNumber}\"}}"
             });
             await _db.SaveChangesAsync(ct);
             return reversal;

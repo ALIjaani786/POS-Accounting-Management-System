@@ -40,7 +40,15 @@ public class PosController : Controller
             .OrderBy(p => p.Name).Take(60)
             .Select(p => new
             {
-                p.Id, p.Name, p.Sku, p.Barcode, p.SellingPrice, p.TaxRate, p.ImagePath, Unit = p.Unit!.ShortName, Fractions = p.Unit.AllowsFractions,
+                p.Id,
+                p.Name,
+                p.Sku,
+                p.Barcode,
+                p.SellingPrice,
+                p.TaxRate,
+                p.ImagePath,
+                Unit = p.Unit!.ShortName,
+                Fractions = p.Unit.AllowsFractions,
                 Stock = p.Stock.Where(s => warehouseId == null || s.WarehouseId == warehouseId).Sum(s => (decimal?)s.Quantity) ?? 0
             }).ToListAsync());
 
@@ -58,7 +66,12 @@ public class PosController : Controller
             r.CustomerId, r.WarehouseId, r.InvoiceDiscount, r.Notes));
         return Json(new
         {
-            result.SaleId, result.InvoiceNumber, result.GrandTotal, result.Paid, result.Change, result.BalanceDue,
+            result.SaleId,
+            result.InvoiceNumber,
+            result.GrandTotal,
+            result.Paid,
+            result.Change,
+            result.BalanceDue,
             ReceiptUrl = Url.Action("Receipt", "Sales", new { id = result.SaleId }),
             InvoiceUrl = Url.Action("Invoice", "Sales", new { id = result.SaleId })
         });

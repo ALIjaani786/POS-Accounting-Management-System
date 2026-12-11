@@ -84,8 +84,12 @@ public class DbInitializer
         var password = _config["Seed:AdminPassword"] ?? "Admin@12345";
         var admin = new ApplicationUser
         {
-            UserName = email, Email = email, FullName = "System Administrator",
-            EmailConfirmed = true, IsActive = true, CreatedAt = DateTime.UtcNow
+            UserName = email,
+            Email = email,
+            FullName = "System Administrator",
+            EmailConfirmed = true,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow
         };
         var result = await _users.CreateAsync(admin, password);
         if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
@@ -189,9 +193,16 @@ public class DbInitializer
         {
             var a = new Account
             {
-                Code = s.Code, Name = s.Name, Type = s.Type, SubType = s.Sub, CashFlowCategory = s.Flow,
-                IsGroup = s.Group, SystemKey = s.Key, IsSystem = s.Key is not null || s.Parent is null,
-                IsCashOrBank = s.CashOrBank, Parent = s.Parent is null ? null : byCode[s.Parent]
+                Code = s.Code,
+                Name = s.Name,
+                Type = s.Type,
+                SubType = s.Sub,
+                CashFlowCategory = s.Flow,
+                IsGroup = s.Group,
+                SystemKey = s.Key,
+                IsSystem = s.Key is not null || s.Parent is null,
+                IsCashOrBank = s.CashOrBank,
+                Parent = s.Parent is null ? null : byCode[s.Parent]
             };
             byCode[s.Code] = a;
             _db.Accounts.Add(a);

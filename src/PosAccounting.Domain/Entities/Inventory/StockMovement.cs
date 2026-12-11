@@ -1,4 +1,3 @@
-using PosAccounting.Domain.Common;
 using PosAccounting.Domain.Enums;
 
 namespace PosAccounting.Domain.Entities;

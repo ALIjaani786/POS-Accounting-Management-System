@@ -1,5 +1,3 @@
-using PosAccounting.Domain.Enums;
-
 namespace PosAccounting.Domain.Entities;
 
 public class RolePermission

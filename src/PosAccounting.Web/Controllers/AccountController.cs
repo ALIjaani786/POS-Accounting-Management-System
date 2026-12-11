@@ -93,8 +93,13 @@ public class AccountController : Controller
     {
         _db.AuditLogs.Add(new AuditLog
         {
-            Timestamp = DateTime.UtcNow, Action = action, EntityName = "User", EntityId = userId,
-            UserId = userId, UserName = userName, IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString()
+            Timestamp = DateTime.UtcNow,
+            Action = action,
+            EntityName = "User",
+            EntityId = userId,
+            UserId = userId,
+            UserName = userName,
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString()
         });
         await _db.SaveChangesAsync();
     }

@@ -70,8 +70,13 @@ public class PurchaseService : IPurchaseService
             var tax = R2(net * l.TaxRate / 100m);
             purchase.Items.Add(new PurchaseItem
             {
-                ProductId = l.ProductId, Quantity = l.Quantity, UnitCost = l.UnitCost, DiscountAmount = R2(l.DiscountAmount),
-                TaxRate = l.TaxRate, TaxAmount = tax, LineTotal = net + tax,
+                ProductId = l.ProductId,
+                Quantity = l.Quantity,
+                UnitCost = l.UnitCost,
+                DiscountAmount = R2(l.DiscountAmount),
+                TaxRate = l.TaxRate,
+                TaxAmount = tax,
+                LineTotal = net + tax,
             });
         }
         var nets = purchase.Items.Select(i => i.LineTotal - i.TaxAmount).ToList();
@@ -184,8 +189,15 @@ public class PurchaseService : IPurchaseService
             var payment = new Payment
             {
                 PaymentNumber = await _numbers.NextAsync(DocumentKeys.Payment, ct),
-                PaymentDate = date, Direction = PaymentDirection.Paid, Method = r.Method, Amount = R2(r.Amount),
-                AccountId = accountId, SupplierId = supplier.Id, PurchaseId = r.PurchaseId, Reference = r.Reference, Notes = r.Notes,
+                PaymentDate = date,
+                Direction = PaymentDirection.Paid,
+                Method = r.Method,
+                Amount = R2(r.Amount),
+                AccountId = accountId,
+                SupplierId = supplier.Id,
+                PurchaseId = r.PurchaseId,
+                Reference = r.Reference,
+                Notes = r.Notes,
             };
             _db.Payments.Add(payment);
             await _db.SaveChangesAsync(ct);
@@ -234,7 +246,10 @@ public class PurchaseService : IPurchaseService
             var ret = new PurchaseReturn
             {
                 ReturnNumber = await _numbers.NextAsync(DocumentKeys.PurchaseReturn, ct),
-                ReturnDate = date, PurchaseId = p.Id, SupplierId = p.SupplierId, Reason = r.Reason,
+                ReturnDate = date,
+                PurchaseId = p.Id,
+                SupplierId = p.SupplierId,
+                Reason = r.Reason,
             };
             foreach (var l in r.Lines.Where(l => l.Quantity > 0))
             {
@@ -246,8 +261,12 @@ public class PurchaseService : IPurchaseService
                 item.ReturnedQuantity += l.Quantity;
                 ret.Items.Add(new PurchaseReturnItem
                 {
-                    PurchaseItemId = item.Id, ProductId = item.ProductId, Quantity = l.Quantity,
-                    UnitCost = item.LandedUnitCost, TaxAmount = tax, LineTotal = cost + tax,
+                    PurchaseItemId = item.Id,
+                    ProductId = item.ProductId,
+                    Quantity = l.Quantity,
+                    UnitCost = item.LandedUnitCost,
+                    TaxAmount = tax,
+                    LineTotal = cost + tax,
                 });
             }
             ret.SubTotal = ret.Items.Sum(i => i.LineTotal - i.TaxAmount);

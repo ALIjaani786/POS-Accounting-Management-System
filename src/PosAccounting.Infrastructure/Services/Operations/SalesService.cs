@@ -102,9 +102,15 @@ public class SalesService : ISalesService
             revenue += lineRevenue;
             sale.Items.Add(new SaleItem
             {
-                ProductId = p.Id, ProductName = p.Name, Quantity = req.Quantity, UnitPrice = req.UnitPrice!.Value,
-                DiscountAmount = R2(req.DiscountAmount), InvoiceDiscountShare = shares[i], TaxRate = rate,
-                TaxAmount = tax, LineTotal = lineRevenue + tax,
+                ProductId = p.Id,
+                ProductName = p.Name,
+                Quantity = req.Quantity,
+                UnitPrice = req.UnitPrice!.Value,
+                DiscountAmount = R2(req.DiscountAmount),
+                InvoiceDiscountShare = shares[i],
+                TaxRate = rate,
+                TaxAmount = tax,
+                LineTotal = lineRevenue + tax,
             });
         }
         sale.SubTotal = priced.Sum(x => x.Gross);
@@ -210,7 +216,10 @@ public class SalesService : ISalesService
             var ret = new SalesReturn
             {
                 ReturnNumber = await _numbers.NextAsync(DocumentKeys.SalesReturn, ct),
-                ReturnDate = date, SaleId = sale.Id, CustomerId = sale.CustomerId, Reason = r.Reason,
+                ReturnDate = date,
+                SaleId = sale.Id,
+                CustomerId = sale.CustomerId,
+                Reason = r.Reason,
             };
             foreach (var l in r.Lines.Where(l => l.Quantity > 0))
             {
@@ -224,8 +233,15 @@ public class SalesService : ISalesService
                 item.ReturnedQuantity += l.Quantity;
                 ret.Items.Add(new SalesReturnItem
                 {
-                    SaleItemId = item.Id, SaleItem = item, ProductId = item.ProductId, Quantity = l.Quantity,
-                    UnitPrice = item.UnitPrice, TaxAmount = tax, LineTotal = lineTotal, UnitCost = item.UnitCost, Restock = l.Restock,
+                    SaleItemId = item.Id,
+                    SaleItem = item,
+                    ProductId = item.ProductId,
+                    Quantity = l.Quantity,
+                    UnitPrice = item.UnitPrice,
+                    TaxAmount = tax,
+                    LineTotal = lineTotal,
+                    UnitCost = item.UnitCost,
+                    Restock = l.Restock,
                 });
             }
             ret.TotalAmount = ret.Items.Sum(i => i.LineTotal);
@@ -300,8 +316,15 @@ public class SalesService : ISalesService
             var payment = new Payment
             {
                 PaymentNumber = await _numbers.NextAsync(DocumentKeys.Receipt, ct),
-                PaymentDate = date, Direction = PaymentDirection.Received, Method = r.Method, Amount = R2(r.Amount),
-                AccountId = accountId, CustomerId = customer.Id, SaleId = r.SaleId, Reference = r.Reference, Notes = r.Notes,
+                PaymentDate = date,
+                Direction = PaymentDirection.Received,
+                Method = r.Method,
+                Amount = R2(r.Amount),
+                AccountId = accountId,
+                CustomerId = customer.Id,
+                SaleId = r.SaleId,
+                Reference = r.Reference,
+                Notes = r.Notes,
             };
             _db.Payments.Add(payment);
             await _db.SaveChangesAsync(ct);
@@ -348,8 +371,14 @@ public class SalesService : ISalesService
         => new()
         {
             PaymentNumber = await _numbers.NextAsync(DocumentKeys.Receipt, ct),
-            PaymentDate = sale.SaleDate, Direction = PaymentDirection.Received, Method = method, Amount = amount,
-            AccountId = accountId, CustomerId = sale.CustomerId, SaleId = sale.Id, Reference = reference,
+            PaymentDate = sale.SaleDate,
+            Direction = PaymentDirection.Received,
+            Method = method,
+            Amount = amount,
+            AccountId = accountId,
+            CustomerId = sale.CustomerId,
+            SaleId = sale.Id,
+            Reference = reference,
         };
 
     /// <summary>Cash goes to the cash drawer; card, transfer and cheque go to the chosen bank account, or the default bank.</summary>

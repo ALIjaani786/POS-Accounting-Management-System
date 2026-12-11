@@ -35,8 +35,11 @@ public class SalesController : Controller
 
         ViewBag.Summary = await query.GroupBy(_ => 1).Select(g => new
         {
-            Count = g.Count(), Total = g.Sum(s => s.GrandTotal), Tax = g.Sum(s => s.TaxAmount),
-            Cost = g.Sum(s => s.CostOfGoodsSold), Owing = g.Sum(s => s.GrandTotal - s.PaidAmount - s.ReturnCreditAmount)
+            Count = g.Count(),
+            Total = g.Sum(s => s.GrandTotal),
+            Tax = g.Sum(s => s.TaxAmount),
+            Cost = g.Sum(s => s.CostOfGoodsSold),
+            Owing = g.Sum(s => s.GrandTotal - s.PaidAmount - s.ReturnCreditAmount)
         }).FirstOrDefaultAsync();
         page = Math.Max(1, page);
         ViewBag.Total = await query.CountAsync();

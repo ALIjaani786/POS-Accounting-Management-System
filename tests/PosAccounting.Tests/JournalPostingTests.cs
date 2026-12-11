@@ -271,8 +271,11 @@ public class JournalPostingTests
         await using (var tx = await db.Database.BeginTransactionAsync())
         {
             await svc.PostAsync(await CashSale(svc, 10));  // succeeds inside the outer transaction
-            var bad = (await CashSale(svc, 10)) with { Lines = new[] { new JournalLineRequest(await Acc(svc, SystemAccounts.Cash), 10, 0),
-                                                                      new JournalLineRequest(await Acc(svc, SystemAccounts.SalesRevenue), 0, 9) } };
+            var bad = (await CashSale(svc, 10)) with
+            {
+                Lines = new[] { new JournalLineRequest(await Acc(svc, SystemAccounts.Cash), 10, 0),
+                                                                      new JournalLineRequest(await Acc(svc, SystemAccounts.SalesRevenue), 0, 9) }
+            };
             await Assert.ThrowsAsync<BusinessRuleException>(() => svc.PostAsync(bad));
             await tx.RollbackAsync();
         }

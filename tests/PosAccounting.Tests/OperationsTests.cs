@@ -44,10 +44,13 @@ public class OperationsTests
     {
         var p = new Product
         {
-            Name = "Item " + Guid.NewGuid().ToString("N")[..6], Sku = "SKU-" + Guid.NewGuid().ToString("N")[..8],
+            Name = "Item " + Guid.NewGuid().ToString("N")[..6],
+            Sku = "SKU-" + Guid.NewGuid().ToString("N")[..8],
             CategoryId = await c.Db.Categories.Select(x => x.Id).FirstAsync(),
             UnitId = await c.Db.Units.Where(u => u.Name == "Piece").Select(u => u.Id).FirstAsync(),
-            SellingPrice = price, TaxRate = taxRate, MinimumStockLevel = 2,
+            SellingPrice = price,
+            TaxRate = taxRate,
+            MinimumStockLevel = 2,
         };
         c.Db.Products.Add(p);
         await c.Db.SaveChangesAsync();

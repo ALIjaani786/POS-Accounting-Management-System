@@ -37,7 +37,13 @@ public class SuppliersController : Controller
         var balances = await _balances.SupplierBalancesAsync();
         var list = (await query.OrderBy(s => s.Name).ToListAsync()).Select(s => new PartyListItem
         {
-            Id = s.Id, Code = s.Code, Name = s.Name, Phone = s.Phone, City = s.City, Balance = balances.GetValueOrDefault(s.Id), IsActive = s.IsActive
+            Id = s.Id,
+            Code = s.Code,
+            Name = s.Name,
+            Phone = s.Phone,
+            City = s.City,
+            Balance = balances.GetValueOrDefault(s.Id),
+            IsActive = s.IsActive
         }).Where(s => !owing || s.Balance != 0).ToList();
         ViewBag.Q = q; ViewBag.Owing = owing;
         ViewBag.ControlTotal = balances.Values.Sum();
@@ -65,8 +71,18 @@ public class SuppliersController : Controller
         if (s is null) return NotFound();
         return View(new PartyEditViewModel
         {
-            Id = s.Id, Code = s.Code, Name = s.Name, ContactPerson = s.ContactPerson, Phone = s.Phone, Email = s.Email, Address = s.Address,
-            City = s.City, TaxNumber = s.TaxNumber, PaymentTermsDays = s.PaymentTermsDays, Notes = s.Notes, IsActive = s.IsActive
+            Id = s.Id,
+            Code = s.Code,
+            Name = s.Name,
+            ContactPerson = s.ContactPerson,
+            Phone = s.Phone,
+            Email = s.Email,
+            Address = s.Address,
+            City = s.City,
+            TaxNumber = s.TaxNumber,
+            PaymentTermsDays = s.PaymentTermsDays,
+            Notes = s.Notes,
+            IsActive = s.IsActive
         });
     }
 

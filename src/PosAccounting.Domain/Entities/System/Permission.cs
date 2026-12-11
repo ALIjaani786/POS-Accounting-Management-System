@@ -1,5 +1,3 @@
-using PosAccounting.Domain.Enums;
-
 namespace PosAccounting.Domain.Entities;
 
 /// <summary>A single grantable permission, e.g. "Accounts.Manage".</summary>

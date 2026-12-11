@@ -3,7 +3,6 @@ using PosAccounting.Application.Common;
 using PosAccounting.Application.Operations;
 using PosAccounting.Domain.Common;
 using PosAccounting.Domain.Entities;
-using PosAccounting.Domain.Enums;
 using PosAccounting.Infrastructure.Persistence;
 
 namespace PosAccounting.Infrastructure.Services;

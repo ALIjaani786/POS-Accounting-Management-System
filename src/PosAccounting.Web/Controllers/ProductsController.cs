@@ -39,10 +39,19 @@ public class ProductsController : Controller
 
         var rows = query.Select(p => new ProductListItem
         {
-            Id = p.Id, Name = p.Name, Sku = p.Sku, Barcode = p.Barcode, Category = p.Category!.Name, Brand = p.Brand!.Name,
-            Unit = p.Unit!.ShortName, SellingPrice = p.SellingPrice, AverageCost = p.AverageCost,
-            Quantity = p.Stock.Sum(s => (decimal?)s.Quantity) ?? 0, MinimumStockLevel = p.MinimumStockLevel,
-            Status = p.Status, ImagePath = p.ImagePath
+            Id = p.Id,
+            Name = p.Name,
+            Sku = p.Sku,
+            Barcode = p.Barcode,
+            Category = p.Category!.Name,
+            Brand = p.Brand!.Name,
+            Unit = p.Unit!.ShortName,
+            SellingPrice = p.SellingPrice,
+            AverageCost = p.AverageCost,
+            Quantity = p.Stock.Sum(s => (decimal?)s.Quantity) ?? 0,
+            MinimumStockLevel = p.MinimumStockLevel,
+            Status = p.Status,
+            ImagePath = p.ImagePath
         });
         if (lowStock) rows = rows.Where(p => p.Quantity <= p.MinimumStockLevel);
 
@@ -80,9 +89,21 @@ public class ProductsController : Controller
         if (p is null) return NotFound();
         var m = new ProductEditViewModel
         {
-            Id = p.Id, Name = p.Name, Sku = p.Sku, Barcode = p.Barcode, CategoryId = p.CategoryId, BrandId = p.BrandId, UnitId = p.UnitId,
-            PurchasePrice = p.PurchasePrice, SellingPrice = p.SellingPrice, TaxRate = p.TaxRate, MinimumStockLevel = p.MinimumStockLevel,
-            Status = p.Status, Description = p.Description, ImagePath = p.ImagePath, AverageCost = p.AverageCost
+            Id = p.Id,
+            Name = p.Name,
+            Sku = p.Sku,
+            Barcode = p.Barcode,
+            CategoryId = p.CategoryId,
+            BrandId = p.BrandId,
+            UnitId = p.UnitId,
+            PurchasePrice = p.PurchasePrice,
+            SellingPrice = p.SellingPrice,
+            TaxRate = p.TaxRate,
+            MinimumStockLevel = p.MinimumStockLevel,
+            Status = p.Status,
+            Description = p.Description,
+            ImagePath = p.ImagePath,
+            AverageCost = p.AverageCost
         };
         await FillListsAsync(m);
         return View(m);
@@ -178,8 +199,17 @@ public class ProductsController : Controller
         var list = await query.OrderBy(p => p.Barcode == q || p.Sku == q ? 0 : 1).ThenBy(p => p.Name).Take(20)
             .Select(p => new
             {
-                p.Id, p.Name, p.Sku, p.Barcode, p.SellingPrice, p.PurchasePrice, p.AverageCost, p.TaxRate, p.ImagePath,
-                Unit = p.Unit!.ShortName, Fractions = p.Unit.AllowsFractions,
+                p.Id,
+                p.Name,
+                p.Sku,
+                p.Barcode,
+                p.SellingPrice,
+                p.PurchasePrice,
+                p.AverageCost,
+                p.TaxRate,
+                p.ImagePath,
+                Unit = p.Unit!.ShortName,
+                Fractions = p.Unit.AllowsFractions,
                 Stock = p.Stock.Where(s => warehouseId == null || s.WarehouseId == warehouseId).Sum(s => (decimal?)s.Quantity) ?? 0
             }).ToListAsync();
         return Json(list);
