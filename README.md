@@ -1,6 +1,6 @@
 # POS & Accounting Management System
 
-A point of sale and double-entry accounting system for retail, built with **ASP.NET Core 8 MVC**, **Entity Framework Core** and **Microsoft SQL Server**. Sales, purchases, payments, inventory, expenses and payroll all post to one general ledger, so the Trial Balance, Profit and Loss Statement, Balance Sheet and Cash Flow Statement always come from the same data.
+A point of sale and double-entry accounting system for retail, built with **ASP.NET Core 10 MVC**, **Entity Framework Core** and **Microsoft SQL Server**. Sales, purchases, payments, inventory, expenses and payroll all post to one general ledger, so the Trial Balance, Profit and Loss Statement, Balance Sheet and Cash Flow Statement always come from the same data.
 
 ## Status
 
@@ -15,11 +15,11 @@ A point of sale and double-entry accounting system for retail, built with **ASP.
 
 You need:
 
-* [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+* [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (included with Visual Studio 2026)
 * SQL Server 2019 or newer. The free **SQL Server Express** edition is fine.
 * SQL Server Management Studio (SSMS), optional, to look at the database.
 
-1. Clone the repository and open `PosAccounting.sln` in Visual Studio 2022, or use the command line.
+1. Clone the repository and open `PosAccounting.sln` in Visual Studio, or use the command line.
 2. Check the connection string in `src/PosAccounting.Web/appsettings.json`. The default works with a local SQL Server Express instance using Windows authentication:
 
    ```json
@@ -51,14 +51,34 @@ You need:
 ```
 PosAccounting.sln
 ├── src/
-│   ├── PosAccounting.Domain          Entities and enums. No dependencies.
-│   ├── PosAccounting.Application     Interfaces, DTOs, permission and role definitions.
-│   ├── PosAccounting.Infrastructure  EF Core DbContext, migrations, Identity, services, seeding.
-│   └── PosAccounting.Web             ASP.NET Core MVC: controllers, views, authorisation, Bootstrap UI.
+│   ├── PosAccounting.Domain              Entities and enums. No dependencies.
+│   │   ├── Common/                       BaseEntity, BusinessRuleException
+│   │   ├── Entities/
+│   │   │   ├── Accounting/               Account, FiscalYear, AccountingPeriod, JournalEntry, JournalEntryLine
+│   │   │   ├── Catalog/                  Product, Category, Brand, Unit, Warehouse
+│   │   │   ├── Inventory/                InventoryItem, StockMovement, StockAdjustment(Item)
+│   │   │   ├── Sales/                    Sale, SaleItem, SalesReturn(Item)
+│   │   │   ├── Purchases/                Purchase, PurchaseItem, PurchaseReturn(Item)
+│   │   │   ├── Parties/                  Customer, Supplier, Payment
+│   │   │   ├── Expenses/                 Expense, ExpenseCategory
+│   │   │   ├── HR/                       Employee, Attendance, PayrollRun, PayrollDetail
+│   │   │   └── System/                   BusinessSettings, DocumentSequence, Permission, AuditLog
+│   │   └── Enums/                        One file per enum
+│   ├── PosAccounting.Application         Service interfaces and request models (business contracts).
+│   │   ├── Accounting/  Common/  Dashboard/  Security/
+│   │   └── Operations/                   Sales/, Purchases/, Inventory/, Parties/
+│   ├── PosAccounting.Infrastructure      Data access and business logic.
+│   │   ├── Identity/                     ApplicationUser, ApplicationRole
+│   │   ├── Persistence/                  AppDbContext, ModelConfiguration, DbInitializer, Migrations/
+│   │   └── Services/                     Accounting/, Operations/, Common/
+│   └── PosAccounting.Web                 ASP.NET Core MVC: controllers, views, view models, Bootstrap UI.
+│       └── Infrastructure/Authorization/ Permission-based authorization
 ├── tests/
-│   └── PosAccounting.Tests           Integration tests against a real SQL Server database.
-└── docs/                             Architecture, database, backup and testing guides.
+│   └── PosAccounting.Tests               Integration tests against a real SQL Server database.
+└── docs/                                 Architecture, database, backup and testing guides.
 ```
+
+Each class, record, interface and enum has its own file, named after it, in a folder for its module. Namespaces stay at the project level (for example `PosAccounting.Domain.Entities`), so moving a file between folders never breaks a `using`.
 
 The layers only depend inwards: Web → Infrastructure → Application → Domain. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how posting, permissions and auditing work.
 

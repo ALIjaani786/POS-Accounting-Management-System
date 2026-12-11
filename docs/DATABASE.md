@@ -1,12 +1,12 @@
 # Database design
 
-SQL Server database, built with Entity Framework Core 8 migrations. This document lists every table, how the tables relate, the rules the database enforces on its own, and how the financial statements are calculated from it.
+SQL Server database, built with Entity Framework Core 10 migrations. This document lists every table, how the tables relate, the rules the database enforces on its own, and how the financial statements are calculated from it.
 
 ## Project layers
 
 | Layer asked for | Project | What lives there |
 |---|---|---|
-| Database entities | `PosAccounting.Domain` | Entity classes (`Entities/*.cs`) and enums. No dependencies on EF Core or ASP.NET. |
+| Database entities | `PosAccounting.Domain` | Entity classes (`Entities/<Module>/<Entity>.cs`) and enums (`Enums/`). No dependencies on EF Core or ASP.NET. |
 | Business logic | `PosAccounting.Application` (interfaces, request models, permissions, system account keys) and `PosAccounting.Infrastructure/Services` (implementations) | Journal posting, sales, purchases, inventory, payments, dashboard |
 | Data access | `PosAccounting.Infrastructure/Persistence` | `AppDbContext`, `ModelConfiguration` (keys, precision, indexes, constraints), migrations, seed data |
 | Presentation | `PosAccounting.Web` | ASP.NET Core MVC controllers, Razor views, Bootstrap, JavaScript |
