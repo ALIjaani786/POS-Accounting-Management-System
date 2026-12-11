@@ -27,7 +27,11 @@ You need:
    ```
 
    For the full SQL Server edition use `Server=localhost`. For SQL authentication use `User Id=...;Password=...` instead of `Trusted_Connection=True`.
-3. Run the web project:
+3. Run the web project.
+
+   **In Visual Studio:** in Solution Explorer, right-click **PosAccounting.Web** and choose **Set as Startup Project**, then press **F5**. (The other projects are class libraries and can't be started on their own. If Visual Studio says "A project with an Output Type of Class Library cannot be started directly", a library project is set as the startup project.)
+
+   **From the command line:**
 
    ```bash
    cd src/PosAccounting.Web

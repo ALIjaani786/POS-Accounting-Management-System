@@ -3,6 +3,8 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PosAccounting.Web", "src\PosAccounting.Web\PosAccounting.Web.csproj", "{9FA10FA9-3C56-4BD0-9B82-B7051A27F63D}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{E7FDE07B-64EB-472D-B192-E91C527CDB82}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PosAccounting.Application", "src\PosAccounting.Application\PosAccounting.Application.csproj", "{EB5F3927-8176-4E37-AECE-B4F0A8048181}"
@@ -10,8 +12,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PosAccounting.Domain", "src\PosAccounting.Domain\PosAccounting.Domain.csproj", "{84071CEF-46B2-462F-9019-B097CB16ABDA}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PosAccounting.Infrastructure", "src\PosAccounting.Infrastructure\PosAccounting.Infrastructure.csproj", "{02BEE711-A38F-42A1-83B5-03D49BB1ED27}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PosAccounting.Web", "src\PosAccounting.Web\PosAccounting.Web.csproj", "{9FA10FA9-3C56-4BD0-9B82-B7051A27F63D}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{E149D4A6-CCA8-4112-AA32-091815F01319}"
 EndProject
