@@ -63,3 +63,20 @@ body { background: var(--page-bg); font-family: system-ui, -apple-system, "Segoe
     .sidebar, .topbar { display: none !important; }
     .main { margin: 0; }
 }
+
+/* Reports and financial statements */
+.report-table .row-header td { font-weight: 600; background: #f6f8fb; text-transform: uppercase; font-size: .78rem; letter-spacing: .03em; color: #4b5563; }
+.report-table .row-subtotal td { font-weight: 600; border-top: 1px solid #d1d5db; }
+.report-table .row-total td { font-weight: 700; border-top: 2px solid #374151; }
+.report-table a { text-decoration: none; }
+.report-table a:hover { text-decoration: underline; }
+@media print {
+  .sidebar, .topbar, .no-print, form.filters { display: none !important; }
+  .main { margin: 0 !important; padding: 0 !important; }
+  .card { border: none !important; box-shadow: none !important; }
+}
+
+/* Dashboard charts (palette validated for colour-vision deficiency; purchases also dashed) */
+.viz-root { --series-1: #257de0; --series-2: #f47230; --text-secondary: #666666; --grid: #eceff3; }
+.legend-swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.legend-swatch.dashed { height: 0; border-top: 3px dashed; background: none !important; }

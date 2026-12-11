@@ -86,4 +86,15 @@ public class SettingsController : Controller
         TempData["Success"] = $"{p.Name} is now {(p.IsClosed ? "closed" : "open")}.";
         return RedirectToAction(nameof(FiscalYears));
     }
+
+    /// <summary>Posts the year-end closing entry (profit to Retained Earnings) and locks every period of the year.</summary>
+    [HttpPost]
+    public async Task<IActionResult> CloseFiscalYear(int id, [FromServices] PosAccounting.Application.Accounting.IFinancialStatementService statements)
+    {
+        var entryId = await statements.CloseFiscalYearAsync(id);
+        TempData["Success"] = entryId > 0
+            ? "The fiscal year is closed. Its profit was moved to Retained Earnings by the closing entry, and all its periods are locked."
+            : "The fiscal year is closed. There was no profit or loss to move, and all its periods are locked.";
+        return RedirectToAction(nameof(FiscalYears));
+    }
 }

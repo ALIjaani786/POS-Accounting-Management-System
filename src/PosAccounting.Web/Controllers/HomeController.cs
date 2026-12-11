@@ -27,6 +27,7 @@ public class HomeController : Controller
         ViewBag.Stats = await _dashboard.GetStatsAsync(today, ct);
         ViewBag.Recent = await _dashboard.GetRecentJournalsAsync(8, ct);
         ViewBag.LowStock = await _dashboard.GetLowStockAsync(8, ct);
+        ViewBag.Charts = await _dashboard.GetChartsAsync(today, ct);
         return View();
     }
 

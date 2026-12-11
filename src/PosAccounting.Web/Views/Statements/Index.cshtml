@@ -1,0 +1,19 @@
+@{ ViewData["Title"] = "Financial Statements"; }
+<div class="row g-3">
+    @foreach (var (title, action, icon, text) in new[]
+    {
+        ("Trial Balance", "TrialBalance", "list-columns", "Every account's debit or credit balance at a date. Debits must equal credits."),
+        ("Profit and Loss", "ProfitLoss", "graph-up-arrow", "Revenue, cost of sales, gross profit, expenses and net profit for a period, with an optional comparison."),
+        ("Balance Sheet", "BalanceSheet", "bank", "Assets, liabilities and equity at a date, with a balance check and diagnostics."),
+        ("Cash Flow", "CashFlow", "cash-coin", "Cash received and paid in a period, by operating, investing and financing activities."),
+    })
+    {
+        <div class="col-md-6 col-xl-3">
+            <a class="card h-100 text-decoration-none text-body p-3" asp-action="@action">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-@icon fs-4 text-primary"></i><span class="fw-semibold">@title</span></div>
+                <div class="text-secondary small">@text</div>
+            </a>
+        </div>
+    }
+</div>
+<p class="text-secondary small mt-3">All statements are calculated from posted journal entries. Click any account to open its ledger, and from there any entry to see the original document.</p>

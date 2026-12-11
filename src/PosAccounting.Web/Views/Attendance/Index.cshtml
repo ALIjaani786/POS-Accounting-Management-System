@@ -1,0 +1,40 @@
+@model List<AttendanceRow>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Attendance";
+    DateOnly d = ViewBag.Date; bool locked = ViewBag.Locked;
+    var canManage = await PermissionService.HasAsync(User, Permissions.EmployeesManage) && !locked;
+}
+<form method="get" class="row g-2 mb-3 align-items-center filters">
+    <div class="col-auto"><a class="btn btn-outline-secondary" href="?date=@d.AddDays(-1).ToString("yyyy-MM-dd")" title="Previous day"><i class="bi bi-chevron-left"></i></a></div>
+    <div class="col-auto"><input type="date" name="date" value="@d.ToString("yyyy-MM-dd")" class="form-control" onchange="this.form.submit()" /></div>
+    <div class="col-auto"><a class="btn btn-outline-secondary" href="?date=@d.AddDays(1).ToString("yyyy-MM-dd")" title="Next day"><i class="bi bi-chevron-right"></i></a></div>
+    <div class="col-auto fw-semibold">@d.ToString("dddd, dd MMMM yyyy")</div>
+    <div class="col-auto ms-auto"><a asp-action="Summary" asp-route-year="@d.Year" asp-route-month="@d.Month" class="btn btn-outline-secondary">Monthly summary</a></div>
+</form>
+@if (locked) { <div class="alert alert-secondary py-2">Payroll for this month has been processed, so attendance is locked.</div> }
+<form asp-action="Save" method="post">
+    <input type="hidden" name="date" value="@d.ToString("yyyy-MM-dd")" />
+    <div class="card"><div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Employee</th><th style="width:150px">Status</th><th style="width:130px">Check in</th><th style="width:130px">Check out</th><th style="width:110px">Overtime (h)</th><th>Notes</th></tr></thead>
+            <tbody>
+            @if (Model.Count == 0) { <tr><td colspan="6" class="text-center text-secondary py-4">No active employees on this date. <a asp-controller="Employees" asp-action="Create">Add an employee</a>.</td></tr> }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var r = Model[i];
+                <tr>
+                    <td><input type="hidden" name="rows[@i].EmployeeId" value="@r.EmployeeId" /><input type="hidden" name="rows[@i].Name" value="@r.Name" />
+                        @r.Name <span class="text-secondary small">@r.Code</span> @if (!r.Saved) { <span class="badge bg-light text-secondary border ms-1">not marked</span> }</td>
+                    <td><select name="rows[@i].Status" class="form-select form-select-sm" disabled="@(!canManage)" asp-items="Html.GetEnumSelectList<AttendanceStatus>().Select(x => { x.Selected = x.Value == ((int)r.Status).ToString(); return x; })"></select></td>
+                    <td><input type="time" name="rows[@i].CheckIn" value="@r.CheckIn?.ToString("HH:mm")" class="form-control form-control-sm" disabled="@(!canManage)" /></td>
+                    <td><input type="time" name="rows[@i].CheckOut" value="@r.CheckOut?.ToString("HH:mm")" class="form-control form-control-sm" disabled="@(!canManage)" /></td>
+                    <td><input type="number" step="0.25" min="0" max="24" name="rows[@i].OvertimeHours" value="@r.OvertimeHours" class="form-control form-control-sm text-end" disabled="@(!canManage)" /></td>
+                    <td><input name="rows[@i].Notes" value="@r.Notes" maxlength="300" class="form-control form-control-sm" disabled="@(!canManage)" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+    @if (canManage && Model.Count > 0) { <div class="d-flex mt-3"><span class="text-secondary small">Days with no record count as worked when payroll is generated.</span><button class="btn btn-primary ms-auto">Save attendance</button></div> }
+</form>

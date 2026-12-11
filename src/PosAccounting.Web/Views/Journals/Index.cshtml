@@ -1,0 +1,53 @@
+@model List<JournalListItem>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Journal Entries";
+    string F(DateOnly d) => d.ToString("yyyy-MM-dd");
+    var canCreate = await PermissionService.HasAsync(User, Permissions.JournalsCreate);
+    string Badge(JournalStatus s) => s switch
+    {
+        JournalStatus.Posted => "bg-success",
+        JournalStatus.PendingApproval => "bg-warning text-dark",
+        JournalStatus.Rejected => "bg-danger",
+        JournalStatus.Reversed => "bg-secondary",
+        _ => "bg-light text-dark border"
+    };
+}
+@if ((int)ViewBag.PendingCount > 0)
+{
+    <div class="alert alert-warning py-2"><i class="bi bi-hourglass-split me-1"></i>@ViewBag.PendingCount entr@((int)ViewBag.PendingCount == 1 ? "y is" : "ies are") waiting for approval.
+        <a asp-action="Index" asp-route-status="@JournalStatus.PendingApproval" asp-route-from="2000-01-01">Show them</a></div>
+}
+<form method="get" class="row g-2 mb-3 align-items-center filters">
+    <div class="col-auto"><input type="date" name="from" value="@F(ViewBag.From)" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@F(ViewBag.To)" class="form-control" /></div>
+    <div class="col-md-3"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Number, description or reference" /></div>
+    <div class="col-auto"><select name="status" class="form-select" asp-items="Html.GetEnumSelectList<JournalStatus>()"><option value="">Any status</option></select></div>
+    <div class="col-auto"><select name="source" class="form-select" asp-items="Html.GetEnumSelectList<JournalSourceType>()"><option value="">Any source</option></select></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+    <div class="col-auto ms-auto d-flex gap-2">
+        <a asp-controller="Ledger" asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-book me-1"></i>General ledger</a>
+        @if (canCreate) { <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New journal entry</a> }
+    </div>
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Entry</th><th>Date</th><th>Description</th><th>Source</th><th>Status</th><th>Created by</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-secondary py-4">No journal entries match these filters.</td></tr> }
+        @foreach (var j in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@j.Id"><code>@j.EntryNumber</code></a></td>
+                <td class="text-nowrap">@j.EntryDate.ToString("dd MMM yyyy")</td>
+                <td>@j.Description @if (j.Reference is not null) { <span class="text-secondary small">· @j.Reference</span> }</td>
+                <td>@j.SourceType</td>
+                <td><span class="badge @Badge(j.Status)">@j.Status</span></td>
+                <td class="small text-secondary">@j.CreatedBy</td>
+                <td class="num">@j.Amount.ToString("N2")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<partial name="_Pager" />

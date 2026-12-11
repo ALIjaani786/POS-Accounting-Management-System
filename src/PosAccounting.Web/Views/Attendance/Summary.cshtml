@@ -1,0 +1,18 @@
+@model List<PosAccounting.Web.Controllers.AttendanceSummaryRow>
+@{ ViewData["Title"] = "Attendance summary"; int y = ViewBag.Year, m = ViewBag.Month; }
+<form method="get" class="row g-2 mb-3 align-items-center filters">
+    <div class="col-auto"><select name="month" class="form-select">@for (var i = 1; i <= 12; i++) { <option value="@i" selected="@(i == m)">@(new DateTime(2000, i, 1).ToString("MMMM"))</option> }</select></div>
+    <div class="col-auto"><input type="number" name="year" value="@y" class="form-control" style="width:110px" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Show</button></div>
+    <div class="col-auto ms-auto"><a asp-action="Index" class="btn btn-outline-secondary">Daily sheet</a></div>
+</form>
+<div class="card"><table class="table align-middle mb-0">
+    <thead><tr><th>Code</th><th>Employee</th><th class="num">Present</th><th class="num">Absent</th><th class="num">Leave</th><th class="num">Half day</th><th class="num">Holiday</th><th class="num">Overtime (h)</th></tr></thead>
+    <tbody>
+    @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-secondary py-4">No attendance recorded for this month.</td></tr> }
+    @foreach (var r in Model)
+    {
+        <tr><td><code>@r.Code</code></td><td><a asp-controller="Employees" asp-action="Details" asp-route-id="@r.EmployeeId">@r.Name</a></td>
+            <td class="num">@r.Present</td><td class="num">@r.Absent</td><td class="num">@r.Leave</td><td class="num">@r.HalfDay</td><td class="num">@r.Holiday</td><td class="num">@r.Overtime.ToString("0.##")</td></tr>
+    }
+    </tbody></table></div>

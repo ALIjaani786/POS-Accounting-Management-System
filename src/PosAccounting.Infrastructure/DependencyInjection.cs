@@ -5,7 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using PosAccounting.Application.Accounting;
 using PosAccounting.Application.Common;
 using PosAccounting.Application.Dashboard;
+using PosAccounting.Application.Expenses;
+using PosAccounting.Application.HR;
 using PosAccounting.Application.Operations;
+using PosAccounting.Application.Reports;
 using PosAccounting.Infrastructure.Identity;
 using PosAccounting.Infrastructure.Persistence;
 using PosAccounting.Infrastructure.Services;
@@ -47,6 +50,10 @@ public static class DependencyInjection
         services.AddScoped<IPartyBalanceService, PartyBalanceService>();
         services.AddScoped<ISalesService, SalesService>();
         services.AddScoped<IPurchaseService, PurchaseService>();
+        services.AddScoped<IFinancialStatementService, FinancialStatementService>();
+        services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<IPayrollService, PayrollService>();
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<DbInitializer>();
         return services;
     }

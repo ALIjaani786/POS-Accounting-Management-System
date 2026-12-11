@@ -1,0 +1,36 @@
+@model PosAccounting.Domain.Entities.Expense
+@inject IPermissionService PermissionService
+@{ ViewData["Title"] = "Expense " + Model.ExpenseNumber; var canManage = await PermissionService.HasAsync(User, Permissions.ExpensesManage); }
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>All expenses</a>
+    @if (Model.JournalEntryId is int j) { <a asp-controller="Journals" asp-action="Details" asp-route-id="@j" class="btn btn-outline-secondary"><i class="bi bi-journal-text me-1"></i>Journal entry</a> }
+    @if (canManage)
+    {
+        <div class="ms-auto d-flex gap-2">
+        @if (Model.Status == ExpenseStatus.Draft)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit</a>
+            <form asp-action="Post" asp-route-id="@Model.Id" method="post"><button class="btn btn-success">Post to ledger</button></form>
+        }
+        @if (Model.Status != ExpenseStatus.Cancelled)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-flex gap-2" data-confirm="Cancel this expense?">
+                <input name="reason" class="form-control" placeholder="Reason" required /><button class="btn btn-outline-danger text-nowrap">Cancel expense</button></form>
+        }
+        </div>
+    }
+</div>
+<div class="card card-body" style="max-width:760px">
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Number</dt><dd class="col-sm-8">@Model.ExpenseNumber</dd>
+        <dt class="col-sm-4">Date</dt><dd class="col-sm-8">@Model.ExpenseDate.ToString("dd MMM yyyy")</dd>
+        <dt class="col-sm-4">Category</dt><dd class="col-sm-8">@Model.ExpenseCategory?.Name <span class="text-secondary small">(posts to @Model.ExpenseCategory?.Account?.Code @Model.ExpenseCategory?.Account?.Name)</span></dd>
+        <dt class="col-sm-4">Description</dt><dd class="col-sm-8">@Model.Description</dd>
+        <dt class="col-sm-4">Amount</dt><dd class="col-sm-8 fw-semibold">@Model.Amount.Money()</dd>
+        <dt class="col-sm-4">Paid from</dt><dd class="col-sm-8">@Model.PaymentAccount?.Name</dd>
+        <dt class="col-sm-4">Reference</dt><dd class="col-sm-8">@(Model.Reference ?? "-")</dd>
+        <dt class="col-sm-4">Status</dt><dd class="col-sm-8">@Model.Status</dd>
+        <dt class="col-sm-4">Attachment</dt><dd class="col-sm-8">@if (Model.AttachmentPath is not null) { <a href="@Model.AttachmentPath" target="_blank">Open</a> } else { <span>-</span> }</dd>
+        <dt class="col-sm-4">Recorded by</dt><dd class="col-sm-8 small">@Model.CreatedBy · @Model.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</dd>
+    </dl>
+</div>

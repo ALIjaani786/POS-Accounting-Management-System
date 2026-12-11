@@ -8,8 +8,10 @@ A point of sale and double-entry accounting system for retail, built with **ASP.
 |---|---|---|
 | 1. Foundation | Layered solution, full SQL Server schema, Identity login, 5 roles with editable permissions, chart of accounts, journal posting engine, dashboard, settings, fiscal years, audit log | ✅ Done |
 | 2. Operations | Products, categories, brands, units, warehouses, inventory (weighted average cost, adjustments, transfers, damages), customers, suppliers, POS, sales returns, purchases, payments | ✅ Done |
-| 3. Accounting | Manual journals UI, general ledger, trial balance, P&L, balance sheet, cash flow, expenses, payroll | Planned |
-| 4. Reports | Charts, 15 reports with PDF/Excel/CSV export, deployment guide | Planned |
+| 3. Accounting | Manual journals with approval and reversal, general ledger, Trial Balance, P&L, Balance Sheet and Cash Flow with comparatives and drill-down, year-end closing, expenses, employees, attendance, payroll and payslips | ✅ Done |
+| 4. Reports | Dashboard charts, 16 business reports, PDF, Excel and CSV export of every report and statement | ✅ Done |
+
+PDF export uses [QuestPDF](https://www.questpdf.com/license/) under its free Community licence, which covers businesses with under USD 1M annual revenue. A larger business needs a paid QuestPDF licence. Excel export uses ClosedXML (MIT) and the charts use Chart.js (MIT).
 
 ## Quick start (Windows)
 

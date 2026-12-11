@@ -1,0 +1,22 @@
+@model List<PosAccounting.Domain.Entities.ExpenseCategory>
+@{ ViewData["Title"] = "Expense categories"; }
+<div class="row g-3">
+    <div class="col-lg-7"><div class="card"><table class="table align-middle mb-0">
+        <thead><tr><th>Category</th><th>Posts to account</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@c.Name</td><td><code>@c.Account?.Code</code> @c.Account?.Name</td><td>@(c.IsActive ? "Active" : "Inactive")</td>
+                <td class="text-end"><form asp-action="ToggleCategory" asp-route-id="@c.Id" method="post"><button class="btn btn-sm btn-outline-secondary">@(c.IsActive ? "Deactivate" : "Activate")</button></form></td>
+            </tr>
+        }
+        </tbody></table></div></div>
+    <div class="col-lg-5"><form asp-action="SaveCategory" method="post" class="card card-body">
+        <h2 class="h6">New category</h2>
+        <label class="form-label">Name</label><input name="name" class="form-control mb-2" required maxlength="100" />
+        <label class="form-label">Expense account</label><select name="accountId" class="form-select mb-3" asp-items="ViewBag.Accounts"></select>
+        <button class="btn btn-primary">Add category</button>
+        <p class="small text-secondary mt-2 mb-0">Need a new expense account? Add it on the <a asp-controller="ChartOfAccounts" asp-action="Index">chart of accounts</a> first.</p>
+    </form></div>
+</div>

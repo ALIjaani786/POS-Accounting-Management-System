@@ -1,0 +1,59 @@
+@model PosAccounting.Application.Accounting.AccountLedger?
+@{
+    ViewData["Title"] = Model is null ? "General Ledger" : $"Ledger · {Model.Code} {Model.Name}";
+    var accounts = (List<AccountOption>)ViewBag.Accounts;
+    string F(DateOnly d) => d.ToString("yyyy-MM-dd");
+    string Side(decimal v) => v == 0 ? "0.00" : $"{Math.Abs(v):N2} {(v > 0 ? "Dr" : "Cr")}";
+    string ExportLink(string f) => Url.Action("Index", new { accountId = ViewBag.AccountId, from = F(ViewBag.From), to = F(ViewBag.To), format = f })!;
+}
+<form method="get" class="row g-2 mb-3 align-items-end filters">
+    <div class="col-md-5"><label class="form-label small mb-0">Account</label>
+        <select name="accountId" class="form-select" onchange="this.form.submit()">
+            <option value="">Choose an account...</option>
+            @foreach (var a in accounts)
+            {
+                <option value="@a.Id" selected="@(a.Id == (int?)ViewBag.AccountId)">@a.Code · @a.Name@(a.IsGroup ? " (group)" : "")</option>
+            }
+        </select></div>
+    <div class="col-auto"><label class="form-label small mb-0">From</label><input type="date" name="from" value="@F(ViewBag.From)" class="form-control" /></div>
+    <div class="col-auto"><label class="form-label small mb-0">To</label><input type="date" name="to" value="@F(ViewBag.To)" class="form-control" /></div>
+    <div class="col-auto"><button class="btn btn-primary">Show</button></div>
+    <div class="col-auto ms-auto"><a asp-controller="Journals" asp-action="Index" class="btn btn-outline-secondary">Journal entries</a></div>
+</form>
+@if (Model is null)
+{
+    <div class="card card-body text-secondary">Choose an account to see every posted entry on it with a running balance. You can also click any account on the chart of accounts or a financial statement.</div>
+}
+else
+{
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+        <div><h2 class="h5 mb-0"><code>@Model.Code</code> @Model.Name</h2><div class="text-secondary small">@Model.Type account · @Model.From.ToString("dd MMM yyyy") to @Model.To.ToString("dd MMM yyyy")</div></div>
+        <div class="ms-auto btn-group no-print">
+            <a class="btn btn-sm btn-outline-secondary" href="@ExportLink("pdf")"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+            <a class="btn btn-sm btn-outline-secondary" href="@ExportLink("xlsx")"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            <a class="btn btn-sm btn-outline-secondary" href="@ExportLink("csv")"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+        </div>
+    </div>
+    <div class="card"><div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 report-table">
+            <thead><tr><th>Date</th><th>Entry</th><th>Description</th><th>Party</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+            <tbody>
+                <tr class="row-subtotal"><td>@Model.From.ToString("dd MMM yyyy")</td><td></td><td>Opening balance</td><td></td><td></td><td></td><td class="num">@Side(Model.OpeningBalance)</td></tr>
+                @if (Model.Lines.Count == 0) { <tr><td colspan="7" class="text-center text-secondary py-3">No postings in this period.</td></tr> }
+                @foreach (var l in Model.Lines)
+                {
+                    <tr>
+                        <td class="text-nowrap">@l.Date.ToString("dd MMM yyyy")</td>
+                        <td><a asp-controller="Journals" asp-action="Details" asp-route-id="@l.JournalEntryId"><code>@l.EntryNumber</code></a></td>
+                        <td>@l.Description @if (l.Reference is not null) { <span class="text-secondary small">· @l.Reference</span> }</td>
+                        <td>@l.Party</td>
+                        <td class="num">@l.Debit.Amount()</td><td class="num">@l.Credit.Amount()</td><td class="num">@Side(l.Balance)</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot><tr class="row-total"><td>@Model.To.ToString("dd MMM yyyy")</td><td></td><td>Closing balance</td><td></td>
+                <td class="num">@Model.TotalDebit.ToString("N2")</td><td class="num">@Model.TotalCredit.ToString("N2")</td><td class="num">@Side(Model.ClosingBalance)</td></tr></tfoot>
+        </table>
+    </div></div>
+}

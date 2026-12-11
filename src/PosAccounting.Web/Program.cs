@@ -25,6 +25,11 @@ builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProv
 builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<LookupService>();
+builder.Services.AddScoped<ReportExporter>();
+
+// QuestPDF is free under its Community licence for businesses with under USD 1M annual revenue.
+// Larger businesses need a commercial licence: https://www.questpdf.com/license/
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 builder.Services.ConfigureApplicationCookie(o =>
 {

@@ -76,6 +76,27 @@ Each document is saved, stock is moved, payments are recorded and one journal en
 | Purchase return | Dr Accounts Payable (credited) and/or Dr Cash / Bank (refund); Cr Inventory, Cr Sales Tax Recoverable |
 | Adjustment in / opening stock | Dr Inventory; Cr Inventory Adjustments / Owner's Capital |
 | Adjustment out / damaged | Dr Inventory Adjustments and Damages; Cr Inventory |
+| Expense | Dr the category's expense account; Cr Cash / Bank. Cancelling a posted expense posts a reversal |
+| Payroll processed | Dr Salary Expense (gross, per employee); Cr Outstanding Salaries (net, tagged to the employee); Cr Payroll Deductions Payable |
+| Payroll paid | Dr Outstanding Salaries (tagged); Cr Cash / Bank |
+| Year-end closing | Dr each revenue account, Cr each expense account; the difference to Retained Earnings |
+
+**Payroll:** basic salary is paid per calendar day. Days before joining, after leaving and days marked Absent are unpaid, and a half day counts as half. Allowances follow days employed, overtime is attendance hours × the employee's hourly rate, and deductions start at the employee's fixed deductions and can be edited until the payroll is processed. Processing locks that month's attendance.
+
+## Financial statements
+
+All four statements are calculated from posted journal lines (`FinancialStatementService`), never stored:
+
+* **Trial Balance:** every account's debit or credit balance at a date. Totals must match.
+* **Profit and Loss:** net sales, cost of sales, gross profit, operating expenses, operating profit, other income and expenses, tax, net profit. Compare with the previous period or the same period last year.
+* **Balance Sheet:** current and non-current assets, liabilities, equity plus current year profit. It checks assets = liabilities + equity and lists diagnostics (unusual balances, overdrawn cash) under the statement.
+* **Cash Flow:** direct method. Each cash movement is classed as operating, investing or financing by the account on the other side (its cash flow category). Opening cash + net change must equal closing cash.
+
+Every account line links to the general ledger for that account and period, and every ledger line links to its journal entry and source document.
+
+## Reports and export
+
+`ReportService` builds 16 reports (sales by day, product, category, customer and cashier, returns, purchase register, purchases by supplier, stock valuation, low stock, stock movements, receivable and payable ageing, expenses by category, payroll summary, tax summary) as a neutral `ReportTable`. `ReportExporter` turns any `ReportTable`, including the four statements, into PDF (QuestPDF), Excel (ClosedXML, with SUM formulas for totals) or CSV (UTF-8 for Excel).
 
 **Returns and unpaid balances:** a return first reduces whatever is still owed on that invoice or purchase, and only the rest is refunded in cash or to the bank. This stops a customer being refunded cash for goods they never paid for.
 

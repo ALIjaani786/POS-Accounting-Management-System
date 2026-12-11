@@ -1,0 +1,47 @@
+@model List<PosAccounting.Domain.Entities.Expense>
+@inject IPermissionService PermissionService
+@{
+    ViewData["Title"] = "Expenses";
+    string F(DateOnly d) => d.ToString("yyyy-MM-dd");
+    var canManage = await PermissionService.HasAsync(User, Permissions.ExpensesManage);
+    var byCat = (IEnumerable<dynamic>)ViewBag.ByCategory;
+}
+<div class="row g-3 mb-3">
+    <div class="col-md-3"><div class="card stat"><div class="label">Posted expenses</div><div class="value">@(((decimal)ViewBag.PostedTotal).Money())</div></div></div>
+    <div class="col-md-3"><div class="card stat"><div class="label">Drafts not yet posted</div><div class="value text-warning">@(((decimal)ViewBag.DraftTotal).Money())</div></div></div>
+    <div class="col-md-6"><div class="card stat"><div class="label">Largest categories</div>
+        <div class="small">@if (!byCat.Any()) { <span class="text-secondary">None in this period</span> }
+            @foreach (var c in byCat.Take(4)) { <span class="me-3">@c.Name: <strong>@(((decimal)c.Amount).ToString("N2"))</strong></span> }</div></div></div>
+</div>
+<form method="get" class="row g-2 mb-3 align-items-center filters">
+    <div class="col-auto"><input type="date" name="from" value="@F(ViewBag.From)" class="form-control" /></div>
+    <div class="col-auto"><input type="date" name="to" value="@F(ViewBag.To)" class="form-control" /></div>
+    <div class="col-auto"><select name="categoryId" class="form-select" asp-items="ViewBag.Categories"><option value="">All categories</option></select></div>
+    <div class="col-auto"><select name="status" class="form-select" asp-items="Html.GetEnumSelectList<ExpenseStatus>()"><option value="">Any status</option></select></div>
+    <div class="col-md-2"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Search" /></div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+    @if (canManage)
+    {
+        <div class="col-auto ms-auto d-flex gap-2"><a asp-action="Categories" class="btn btn-outline-secondary">Categories</a>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Record expense</a></div>
+    }
+</form>
+<div class="card"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Number</th><th>Date</th><th>Category</th><th>Description</th><th>Paid from</th><th>Status</th><th class="num">Amount</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-secondary py-4">No expenses in this period.</td></tr> }
+        @foreach (var e in Model)
+        {
+            <tr class="@(e.Status == ExpenseStatus.Cancelled ? "text-decoration-line-through text-secondary" : "")">
+                <td><a asp-action="Details" asp-route-id="@e.Id">@e.ExpenseNumber</a></td>
+                <td class="text-nowrap">@e.ExpenseDate.ToString("dd MMM yyyy")</td>
+                <td>@e.ExpenseCategory?.Name</td><td>@e.Description</td><td>@e.PaymentAccount?.Name</td>
+                <td><span class="badge @(e.Status == ExpenseStatus.Posted ? "bg-success" : e.Status == ExpenseStatus.Draft ? "bg-warning text-dark" : "bg-secondary")">@e.Status</span></td>
+                <td class="num">@e.Amount.ToString("N2")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div></div>
+<partial name="_Pager" />
